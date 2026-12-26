@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>World Gears 3D</title>
+<style>
+  :root{ --amber:#ffb066; --blue:#7fc4ff; --bg:#05070a; }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
+    font-family:'Segoe UI',system-ui,sans-serif;color:#cfd8e3;}
+  #scene{position:fixed;inset:0;touch-action:none;}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:var(--bg);z-index:20;font-size:18px;letter-spacing:2px;color:#8fa3b8;}
+  #panel{position:fixed;left:0;right:0;bottom:0;z-index:10;
+    background:linear-gradient(180deg,rgba(5,7,10,0) 0%,rgba(5,7,10,.92) 18%);
+    padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px;}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .sl{display:flex;align-items:center;gap:6px;font-size:12px;color:#9fb0c3;flex:1;min-width:150px;}
+  .sl input[type=range]{flex:1;accent-color:var(--amber);height:22px;}
+  .sl b{color:#e8eef5;font-weight:600;min-width:52px;text-align:right;font-variant-numeric:tabular-nums;}
+  button{background:#141a22;border:1px solid #2a3644;color:#d7e2ee;border-radius:8px;
+    padding:7px 10px;font-size:12px;cursor:pointer;transition:.15s;white-space:nowrap;}
+  button:hover{border-color:#4a5f78;background:#1a222c;}
+  button.on{border-color:var(--amber);color:var(--amber);box-shadow:0 0 10px rgba(255,176,102,.25) inset;}
+  button.sun.on{border-color:var(--blue);color:var(--blue);}
+  #readout{font-size:13px;color:#9fb0c3;line-height:1.5;}
+  #readout .w{font-size:22px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;}
+  #readout .f{font-family:Consolas,monospace;font-size:12px;color:#7d8fa3;}
+  #hint{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:10;
+    font-size:11px;color:#5f7186;letter-spacing:1px;text-align:center;pointer-events:none;}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="loading">Ładowanie…</div>
+<div id="hint">przeciągnij — obrót &nbsp;·&nbsp; kółko / dwa palce — zoom</div>
+<div id="panel">
+  <div id="readout">
+    <div class="f" id="formula"></div>
+    <div>ω świata = <span class="w" id="wval">0.00</span> obr/min &nbsp;·&nbsp; <span id="zinfo"></span></div>
+  </div>
+  <div class="row">
+    <button id="b_equal">Równe i przeciwne</button>
+    <button id="b_stop">Świat stoi</button>
+    <button id="b_mag">Sprzęgło magnetyczne (wizja)</button>
+  </div>
+  <div class="row" id="sunRow">
+    <button class="sun" data-zs="24">Słońce 24</button>
+    <button class="sun on" data-zs="36">Słońce 36</button>
+    <button class="sun" data-zs="48">Słońce 48</button>
+  </div>
+  <div class="row">
+    <label class="sl">Górne koło <span style="opacity:.6">(pierścień)</span>
+      <input type="range" id="rTop" min="-30" max="30" step="0.5" value="12"><b id="tTop">+12.0</b></label>
+    <label class="sl">Dolne koło <span style="opacity:.6">(słońce)</span>
+      <input type="range" id="rBot" min="-30" max="30" step="0.5" value="-12"><b id="tBot">−12.0</b></label>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+// ---------- fallback offline ----------
+if(typeof THREE==='undefined'){
+  document.getElementById('loading').textContent='Brak biblioteki 3D — potrzebne połączenie z internetem (cdnjs). Odpal przy sieci.';
+  return;
+}
+document.getElementById('loading').style.display='none';
+
+// ---------- parametry przekładni ----------
+var Zr=72, Zs=36, m=0.16;                 // moduł zęba: rp = Z*m/2
+var wTop=12, wBot=-12;                    // obr/min, + = ↻ patrząc z góry
+var magnetic=false;
+
+function Zp(){return (Zr-Zs)/2;}
+function rpOf(Z){return Z*m/2;}
+function wCarrier(){return (Zs*wBot + Zr*wTop)/(Zs+Zr);}          // obr/min
+function wPlanet(){return wCarrier() - (Zs/Zp())*(wBot-wCarrier());}
+
+// ---------- scena ----------
+var container=document.getElementById('scene');
+var renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputEncoding=THREE.sRGBEncoding;
+container.appendChild(renderer.domElement);
+
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x05070a);
+scene.fog=new THREE.Fog(0x05070a,30,80);
+
+var camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,200);
+var cam={theta:0.55,phi:1.25,dist:30};
+function updCam(){
+  cam.phi=Math.max(0.25,Math.min(1.5,cam.phi));
+  cam.dist=Math.max(14,Math.min(60,cam.dist));
+  camera.position.set(
+    cam.dist*Math.sin(cam.phi)*Math.sin(cam.theta),
+    cam.dist*Math.cos(cam.phi),
+    cam.dist*Math.sin(cam.phi)*Math.cos(cam.theta));
+  camera.lookAt(0,0.2,0);
+}
+updCam();
+
+// światła: jeden zimny punkt = glob, reszta przygaszona
+scene.add(new THREE.AmbientLight(0x223244,0.55));
+var keyLight=new THREE.DirectionalLight(0x8fa8c0,0.5); keyLight.position.set(6,14,4); scene.add(keyLight);
+var globeLight=new THREE.PointLight(0x7fc4ff,2.2,34); globeLight.position.set(0,1.5,0); scene.add(globeLight);
+var ringLight=new THREE.PointLight(0xffb066,1.1,26);  ringLight.position.set(0,0,0);  scene.add(ringLight);
+
+// ---------- materiały ----------
+var MAT={
+  steel:  new THREE.MeshStandardMaterial({color:0x5d6d80,metalness:0.9,roughness:0.38}),
+  darkSteel:new THREE.MeshStandardMaterial({color:0x39434f,metalness:0.85,roughness:0.5}),
+  brass:  new THREE.MeshStandardMaterial({color:0xb08d3e,metalness:0.85,roughness:0.42}),
+  copper: new THREE.MeshStandardMaterial({color:0x9a5a33,metalness:0.7,roughness:0.75}),
+  copperDark:new THREE.MeshStandardMaterial({color:0x6e3d22,metalness:0.6,roughness:0.85}),
+  pinion: new THREE.MeshStandardMaterial({color:0x8d99a6,metalness:0.9,roughness:0.35}),
+  winding:new THREE.MeshStandardMaterial({color:0xb45309,emissive:0x7c3d07,emissiveIntensity:0.7,roughness:0.6}),
+  bearing:new THREE.MeshStandardMaterial({color:0xcfd6dd,metalness:1,roughness:0.25}),
+  field:  new THREE.MeshBasicMaterial({color:0xffb066,transparent:true,opacity:0.28,blending:THREE.AdditiveBlending,side:THREE.DoubleSide})
+};
+
+// ---------- geometria zębatek ----------
+function toothPolygon(Z,add,ded){ // zewnętrzny profil: promienie od osi
+  var rp=Z*m/2, rt=rp+add, rr=rp-ded, step=Math.PI*2/Z, pts=[];
+  for(var i=0;i<Z;i++){
+    var a=i*step;
+    pts.push([rr,a],[rt,a+step*0.18],[rt,a+step*0.5],[rr,a+step*0.68]);
+  }
+  return {pts:pts,rp:rp};
+}
+function gearGeo(Z,th,holeR){
+  var t=toothPolygon(Z,m*0.9,m*1.2), shape=new THREE.Shape();
+  t.pts.forEach(function(p,i){var x=p[0]

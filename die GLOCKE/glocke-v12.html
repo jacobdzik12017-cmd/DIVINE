@@ -1,0 +1,46 @@
+// Read-only kinematic check of die-glocke-sys07-v14.html.  Usage: node v14_kinematics_harness.js <v14.html>
+// Conventions, declared once and never tuned (there was no earlier harness file to inherit):
+//  t=0: aT=aB=aC=0; sun tooth 0 and ring inward tooth 0 centred at angle 0; planet i centre at phi=2*pi*i/3.
+//  Planet tooth-0 direction is whatever v14's own thp expression gives.
+//  External (sun-planet) reference: frac[(phi-sun)*Zs/2pi + (phi+pi-thp)*Zp/2pi] = 1/2
+//  Internal (ring-planet) reference: frac[(phi-ring)*Zr/2pi - (phi-thp)*Zp/2pi]  = 1/2
+//  Residuals are in tooth pitches. This is a phase check, not involute contact or load validation.
+const src=require('fs').readFileSync(process.argv[2],'utf8'),TAU=2*Math.PI,Zr=72;
+const grab=re=>{const m=src.match(re);if(!m)throw Error('not found in html: '+re);return m[1]};
+const thpF=new Function('ph','aB','Zs','Zp','return '+grab(/thp=(ph\+Math\.PI[^;]*);/));
+const wcF=new Function('Zs','Zr','wB','wT',grab(/function wCar\(\)\{(return[^}]*)\}/));
+const step=new Function('s','dt','carrier','TAU',
+ 'let {aT,aB,aC,wT,wB}=s;'+grab(/(aT\+=wT\*TAU\/60\*dt;aB\+=[^\n]*)\n/)+'s.aT=aT;s.aB=aB;s.aC=aC;');
+const cap=+grab(/var dt=Math\.min\(\(now-last\)\/1000,([.\d]+)\)/);
+const off=v=>{v=((v%1)+1)%1;return Math.abs(v-.5)},wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
+// wheel speeds keyed on the ACTIVE FRAME COUNT (integer), including reversals and a stopped carrier.
+// The first version keyed them on float simulated time: at 60 fps a 20 s boundary could move by one frame
+// after a long pause, which showed up as 0.09-0.23 rad of false pause drift.
+const speeds=(t,Zs)=>{const p=Math.floor(t/20)%5;if(p==0)return[12,-12];if(p==1)return[30,-30];if(p==2)return[-30,30];
+ if(p==3){const wB=Math.max(-30,-12*Zr/Zs);return[-wB*Zs/Zr,wB]}return[-7.5,19]};
+function run(Zs,fps,{frames,pauses=[],stall=0}){const Zp=(Zr-Zs)/2,s={aT:0,aB:0,aC:0,wT:0,wB:0};
+ let now=0,last=0,sim=0,n=0,i=0,paused,res={ext:0,int:0,carrier:0,rate:0},prev=null;
+ while(n<frames){now+=1000/fps;if(stall&&i%500==499)now+=stall;i++;
+  const dt=Math.min((now-last)/1000,cap)||0;last=now;
+  paused=pauses.some(([a,len])=>i>a&&i<=a+len);if(paused)continue;n++;
+  [s.wT,s.wB]=speeds((n-1)/fps,Zs);const wc=wcF(Zs,Zr,s.wB,s.wT);step(s,dt,wc,TAU);sim+=dt;
+  res.carrier=Math.max(res.carrier,Math.abs(s.aC-(Zs*s.aB+Zr*s.aT)/(Zs+Zr)));
+  const th=[0,1,2].map(k=>{const phi=s.aC+k*TAU/3,t=thpF(phi,s.aB,Zs,Zp);
+   res.ext=Math.max(res.ext,off((phi-s.aB)*Zs/TAU+(phi+Math.PI-t)*Zp/TAU));
+   res.int=Math.max(res.int,off((phi-s.aT)*Zr/TAU-(phi-t)*Zp/TAU));return t});
+  if(prev!==null){const wp=wc-Zs/Zp*(s.wB-wc);res.rate=Math.max(res.rate,Math.abs(th[0]-prev-wp*TAU/60*dt))}prev=th[0];}
+ return{...res,s,sim,wall:now/1000,th:prev}}
+const e=v=>v.toExponential(1);
+console.log('dt cap =',cap,'s\n\n10 min of frames per case');
+console.log('Zs fps | extMesh  intMesh  carrier  wp-step | pause drift | vs 120fps (rad) | 1s stall every 500 frames: mesh, lag');
+for(const Zs of[24,36,48]){const ref=run(Zs,120,{frames:600*120});
+ for(const fps of[30,60,120]){const F=600*fps,A=run(Zs,fps,{frames:F}),
+  P=run(Zs,fps,{frames:F,pauses:[[100,1],[1000,777],[5000,fps*3600]]}),S=run(Zs,fps,{frames:F,stall:1000});
+  const d=Math.max(...['aT','aB','aC'].map(k=>Math.abs(A.s[k]-P.s[k])),Math.abs(A.th-P.th));
+  console.log(Zs,String(fps).padStart(3),'|',e(A.ext),e(A.int),e(A.carrier),e(A.rate),'|',e(d),'|',
+   e(Math.max(...['aT','aB','aC'].map(k=>Math.abs(A.s[k]-ref.s[k])))),'|',e(Math.max(S.ext,S.int)),(S.wall-S.sim).toFixed(1)+'s')}}
+console.log('\nbelow 20 fps (cap active), Zs=36');
+for(const fps of[10,15,20]){const A=run(36,fps,{frames:600*fps});console.log(fps,'fps: mesh',e(Math.max(A.ext,A.int)),' sim/wall =',(A.sim/A.wall).toFixed(3))}
+console.log('\ntrail fade, fraction left after 1 s (ideal float)');
+const k=+grab(/Math\.min\(\.5,([.\d]+)\*dt\)/);
+for(const f of[30,60,120])console.log(f,'fps: linear',Math.pow(1-k/f,f).toFixed(4),' exp',Math.exp(-k).toFixed(4),' diff',(Math.pow(1-k/f,f)-Math.exp(-k)).toFixed(4));

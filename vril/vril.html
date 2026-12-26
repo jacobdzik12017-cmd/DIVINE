@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vril</title>
+<style>
+  :root{--gold:#d9ad45;--hi:#ffe6a3;--bg:#07080c;--panel:#10121a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:#e9e4d6;font:14px system-ui,sans-serif;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100dvh}
+  #stage{position:relative;flex:1;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #tag{position:absolute;top:10px;left:10px;border:1px solid var(--gold);color:var(--hi);background:#07080ccc;padding:5px 8px;font:600 11px monospace;letter-spacing:.06em}
+  #readout{position:absolute;top:10px;right:10px;font:12px monospace;color:var(--gold);text-align:right}
+  #lore{position:absolute;left:12px;right:12px;bottom:12px;max-width:420px;margin:auto;background:#10121af2;border:1px solid var(--gold);border-radius:10px;padding:14px 16px;line-height:1.45}
+  #lore[hidden]{display:none}
+  #lore h1{font-size:15px;letter-spacing:.2em;color:var(--hi);margin-bottom:6px}
+  #lore blockquote{margin-top:10px;font-style:italic;color:var(--hi)}
+  #panel{background:var(--panel);border-top:1px solid #2a2618;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px}
+  .row{display:flex;gap:8px;align-items:center}
+  input[type=range]{flex:1;accent-color:var(--gold);min-height:32px}
+  button{flex:1;min-height:40px;background:#181b25;color:#e9e4d6;border:1px solid #4a4128;border-radius:8px;font:inherit;touch-action:manipulation;cursor:pointer}
+  button[aria-pressed="true"]{background:var(--gold);color:#14100a;border-color:var(--hi);font-weight:600}
+  @media (orientation:landscape) and (max-height:520px){
+    body{flex-direction:row}
+    #panel{width:290px;border-top:0;border-left:1px solid #2a2618;align-content:center;overflow:auto}
+  }
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="c" aria-label="Vessel on a golden grid"></canvas>
+  <div id="tag">[SCI-FI CONCEPT / NON-PHYSICS]</div>
+  <div id="readout"></div>
+  <section id="lore" hidden>
+    <h1>VRIL</h1>
+    <p>In this story world, Vril is a controllable electric energy. It pulls a vessel forward, node by node, along a golden grid.</p>
+    <blockquote>"Vril is the power to move, and what it becomes depends on who controls it."</blockquote>
+  </section>
+</main>
+<div id="panel">
+  <label class="row">Pull <input id="pull" type="range" min="0" max="100" value="45"><output id="pullOut">45%</output></label>
+  <div class="row" id="dirs">
+    <button data-d="3" aria-label="Head left">◀</button>
+    <button data-d="0" aria-label="Head up">▲</button>
+    <button data-d="2" aria-label="Head down">▼</button>
+    <button data-d="1" aria-label="Head right">▶</button>
+  </div>
+  <div class="row" id="modes">
+    <button data-m="steady">Steady</button>
+    <button data-m="damp">Dampened</button>
+    <button data-m="over">Overdrive</button>
+  </div>
+  <div class="row">
+    <button id="play">Pause</button>
+    <button id="loreBtn" aria-pressed="false">Lore Card</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d");
+
+// Headings: 0 up, 1 right, 2 down, 3 left
+const DIR = [[0,-1],[1,0],[0,1],[-1,0]];
+
+// Controller modes: top speed (cells/s), nodes lit ahead, glow strength
+const MODES = {
+  steady:{top:3.2, nodes:3, glow:1.0},  // constant ramp, no overshoot
+  damp:  {top:2.4, nodes:2, glow:0.6},  // slow exponential ease-in
+  over:  {top:5.0, nodes:5, glow:1.7}   // springy: overshoots, then settles
+};
+
+// Vessel state, measured in grid cells
+const s = {x:0, y:0, dir:1, next:1, v:0, a:0, mode:"steady", pull:.45, paused:false, t:0, lead:[0,0]};
+
+let W = 0, H = 0, cell = 64;
+function resize(){
+  const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  W = r.width; H = r.height;
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  cell = Math.max(48, Math.min(90, Math.min(W,H)/6));
+  draw();
+}
+
+// ---- Motion -------------------------------------------------------------
+function control(dt){
+  const m = MODES[s.mode], target = s.pull*m.top;
+  if (s.mode === "steady"){
+    const step = 1.6*dt;
+    s.v += Math.max(-step, Math.min(step, target - s.v));
+  } else if (s.mode === "damp"){
+    s.v += (target - s.v)*(1 - Math.exp(-0.9*dt));
+  } else {                                   // under-damped second order
+    const w = 3.6, z = 0.22;
+    s.a += (w*w*(target - s.v) - 2*z*w*s.a)*dt;
+    s.v += s.a*dt;
+    if (s.v < 0){ s.v = 0; s.a = 0; }
+  }
+}
+
+// Move along grid lines only; a queued turn happens exactly on a node
+function advance(dist){
+  while (dist > 1e-9){
+    const [dx,dy] = DIR[s.dir];
+    const p = dx ? s.x : s.y, sign = dx || dy;
+    const node = sign > 0 ? Math.floor(p + 1e-9) + 1 : Math.ceil(p - 1e-9) - 1;
+    const gap = Math.abs(node - p), step = Math.min(gap, dist);
+    if (dx) s.x = step === gap ? node : s.x + sign*step;
+    else    s.y = step === gap ? node : s.y + sign*step;
+    dist -= step;
+    if (step === gap) s.dir = s.next;
+  }
+}
+
+function steer(d){
+  const onNode = Math.abs(s.x - Math.round(s.x)) < 1e-6 && Math.abs(s.y - Math.round(s.y)) < 1e-6;
+  s.next = d;
+  if (d === (s.dir + 2) % 4){ s.dir = d; s.v = 0; s.a = 0; }  // reverse: stop, then pull back
+  else if (onNode) s.dir = d;
+  syncUI(); draw();
+}
+
+function update(dt){
+  s.t += dt;
+  control(dt);
+  advance(s.v*dt);
+  // the camera lags a little, so the vessel sits ahead of centre when pulled hard
+  const k = 1 - Math.exp(-3*dt), amt = Math.min(s.v/5, 1)*0.7;
+  s.lead[0] += (DIR[s.dir][0]*amt - s.lead[0])*k;
+  s.lead[1] += (DIR[s.dir][1]*amt - s.lead[1])*k;
+}
+
+// ---- Drawing (full redraw every frame, so nothing can ghost) -------------
+function line(x1,y1,x2,y2,color,width){
+  ctx.strokeStyle = color; ctx.lineWidth = width;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+}
+
+function draw(){
+  if (!W) return;
+  ctx.fillStyle = "#07080c"; ctx.fillRect(0,0,W,H);
+
+  const vx = W/2 + s.lead[0]*cell, vy = H/2 + s.lead[1]*cell;    // vessel on screen
+  const sx = gx => vx + (gx - s.x)*cell, sy = gy => vy + (gy - s.y)*cell;
+
+  // grid
+  for (let g = Math.floor(s.x - vx/cell); sx(g) <= W; g++) line(sx(g),0,sx(g),H,"rgba(217,173,69,.24)",1);
+  for (let g = Math.floor(s.y - vy/cell); sy(g) <= H; g++) line(0,sy(g),W,sy(g),"rgba(217,173,69,.24)",1);
+
+  const m = MODES[s.mode], [dx,dy] = DIR[s.dir];
+  const power = Math.min(1, s.pull*0.6 + s.v/m.top*0.4);
+  if (s.pull > 0 || s.v > 0.01){
+    const reach = m.nodes*cell, ex = vx + dx*reach, ey = vy + dy*reach;
+
+    // active axis: straight glow ahead of the vessel
+    line(vx,vy,ex,ey,`rgba(255,200,80,${0.12*power*m.glow})`,14);
+    line(vx,vy,ex,ey,`rgba(255,230,163,${Math.min(1,0.3+0.5*power*m.glow)})`,2);
+
+    // pulses run straight down the axis toward the vessel
+    for (let i = 0; i < 3; i++){
+      const f = 1 - ((s.t*(0.5 + 1.4*s.pull) + i/3) % 1);
+      const a = f*reach, b = Math.min(reach, a + cell*0.3);
+      line(vx+dx*a, vy+dy*a, vx+dx*b, vy+dy*b, `rgba(255,248,220,${power})`, 4);
+    }
+
+    // nodes ahead are switched on; a node goes dark once passed
+    const p = dx ? s.x : s.y, sign = dx || dy;
+    let node = sign > 0 ? Math.floor(p + 1e-9) + 1 : Math.ceil(p - 1e-9) - 1;
+    for (let i = 0; i < m.nodes; i++, node += sign){
+      const nx = dx ? sx(node) : vx, ny = dy ? sy(node) : vy;
+      const r = (i === 0 ? 6 : 4), al = power*(1 - i/(m.nodes+1));
+      ctx.fillStyle = `rgba(255,200,80,${0.25*al*m.glow})`; ctx.fillRect(nx-r*2,ny-r*2,r*4,r*4);
+      ctx.fillStyle = `rgba(255,240,190,${al})`;            ctx.fillRect(nx-r,ny-r,r*2,r*2);
+      // tension vector from the vessel to the next node
+      if (i === 0) for (const side of [-1,1])
+        line(vx - dy*side*9, vy + dx*side*9, nx, ny, `rgba(255,230,163,${0.7*power})`, 1.2);
+    }
+  }
+
+  // vessel: a slim arrowhead
+  ctx.save();
+  ctx.translate(vx,vy); ctx.rotate(s.dir*Math.PI/2);
+  ctx.beginPath(); ctx.moveTo(0,-20); ctx.lineTo(12,14); ctx.lineTo(0,7); ctx.lineTo(-12,14); ctx.closePath();
+  ctx.fillStyle = "#151822"; ctx.fill();
+  ctx.strokeStyle = "#ffe6a3"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+
+  $("readout").textContent = `speed ${s.v.toFixed(1)}\nnode ${Math.round(s.x)}, ${Math.round(s.y)}${s.paused ? "\nPAUSED" : ""}`;
+  $("readout").style.whiteSpace = "pre";
+  $("readout").style.top = W < 420 ? "44px" : "10px";
+}
+
+// ---- Loop and controls ----------------------------------------------------
+let last = null;
+function frame(now){
+  const dt = last === null ? 0 : Math.min((now - last)/1000, 0.05);
+  last = now;
+  if (!s.paused){ update(dt); draw(); }
+  requestAnimationFrame(frame);
+}
+document.addEventListener("visibilitychange", () => last = null);
+
+function syncUI(){
+  $("pullOut").textContent = Math.round(s.pull*100) + "%";
+  $("play").textContent = s.paused ? "Play" : "Pause";
+  for (const b of document.querySelectorAll("[data-m]")) b.setAttribute("aria-pressed", b.dataset.m === s.mode);
+  for (const b of document.querySelectorAll("[data-d]")) b.setAttribute("aria-pressed", +b.dataset.d === s.next);
+}
+function togglePause(){ s.paused = !s.paused; last = null; syncUI(); draw(); }
+
+$("pull").oninput = e => { s.pull = e.target.value/100; syncUI(); draw(); };
+$("play").onclick = togglePause;
+$("loreBtn").onclick = () => {
+  $("lore").hidden = !$("lore").hidden;
+  $("loreBtn").setAttribute("aria-pressed", !$("lore").hidden);
+};
+for (const b of document.querySelectorAll("[data-d]")) b.onclick = () => steer(+b.dataset.d);
+for (const b of document.querySelectorAll("[data-m]")) b.onclick = () => { s.mode = b.dataset.m; s.a = 0; syncUI(); draw(); };
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  const d = {ArrowUp:0, ArrowRight:1, ArrowDown:2, ArrowLeft:3}[e.key];
+  if (d !== undefined){ e.preventDefault(); steer(d); }
+  else if (e.code === "Space" && e.target.tagName !== "BUTTON"){ e.preventDefault(); togglePause(); }
+});
+
+s.pull = $("pull").value/100;   // some browsers restore the slider on reload
+new ResizeObserver(resize).observe($("stage"));
+syncUI();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

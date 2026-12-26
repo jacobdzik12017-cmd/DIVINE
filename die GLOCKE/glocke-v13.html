@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DIE GLOCKE — Sequence 0–7</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#05060a; font-family:'Courier New',monospace; color:#e8c56a; }
+  #wrap { position:fixed; inset:0; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .panel { position:absolute; background:rgba(8,10,18,.82); border:1px solid rgba(232,197,106,.35);
+           border-radius:6px; padding:10px 12px; backdrop-filter:blur(4px); }
+  #panelL { left:14px; top:14px; width:250px; font-size:11px; letter-spacing:1px; }
+  #panelR { right:14px; top:14px; width:250px; font-size:11px; letter-spacing:1px; }
+  .pTitle { text-align:center; color:#f5d67a; font-size:13px; letter-spacing:3px; margin-bottom:8px;
+            border-bottom:1px solid rgba(232,197,106,.3); padding-bottom:6px; }
+  .mod { display:flex; justify-content:space-between; padding:4px 2px; border-bottom:1px dashed rgba(232,197,106,.15); }
+  .mod .val { color:#9fd8ff; }
+  .mod.op .val { color:#ffab4a; }
+  .seq { display:flex; align-items:center; gap:8px; padding:5px 4px; cursor:pointer; border:1px solid transparent; border-radius:4px; }
+  .seq:hover { background:rgba(232,197,106,.08); }
+  .seq.sel { border-color:rgba(245,214,122,.8); background:rgba(232,197,106,.12); }
+  .orb { width:16px; height:16px; border-radius:50%; box-shadow:0 0 8px currentColor; flex:none; }
+  .seq .nm { flex:1; }
+  .seq .key { color:#7a8aa0; font-size:10px; }
+  #hud { position:absolute; left:50%; transform:translateX(-50%); bottom:18px; text-align:center; font-size:12px;
+         letter-spacing:2px; color:#e8c56a; pointer-events:none; }
+  #state { font-size:15px; letter-spacing:4px; margin-bottom:6px; }
+  #resBar { width:280px; height:6px; border:1px solid rgba(232,197,106,.4); margin:0 auto 6px; border-radius:3px; overflow:hidden; }
+  #resFill { height:100%; width:0%; background:linear-gradient(90deg,#7a5c1e,#ffd97a); transition:width .1s; }
+  #keys { color:#7a8aa0; font-size:10px; }
+  #lock { color:#fff8e0; text-shadow:0 0 12px #ffd97a; }
+  #glockeBtn { position:absolute; right:14px; bottom:18px; padding:8px 14px; font-family:inherit; font-size:12px;
+               letter-spacing:2px; color:#e8c56a; background:rgba(8,10,18,.85); border:1px solid rgba(232,197,106,.45);
+               border-radius:5px; cursor:pointer; }
+  #glockeBtn.on { color:#fff3d0; box-shadow:0 0 14px rgba(255,217,122,.4); }
+  .foot { position:absolute; left:50%; transform:translateX(-50%); top:10px; font-size:10px; letter-spacing:3px;
+          color:rgba(232,197,106,.55); white-space:nowrap; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div class="foot">DIE GLOCKE &copy; 2026 &mdash; SEQUENCE MODE &bull; NOGI TRWAŁO NA ZIEMI &mdash; TO TYLKO SCIFI</div>
+
+  <div class="panel" id="panelL">
+    <div class="pTitle">SYS.07 // DIE GLOCKE</div>
+    <div class="mod"><span>00. LISTEN_MODE</span><span class="val">PASSIVE</span></div>
+    <div class="mod"><span>01. GRID_REF</span><span class="val">LOCKED</span></div>
+    <div class="mod"><span>02. HARMONIC_7X</span><span class="val">TUNE_LOCK</span></div>
+    <div class="mod"><span>03. CHALICE_RX</span><span class="val">PASSIVE_COIL</span></div>
+    <div class="mod"><span>04. PRISM_OUT</span><span class="val">SPLIT_SPECTRUM</span></div>
+    <div class="mod"><span>05. PLANET_BUS</span><span class="val">COUPLED</span></div>
+    <div class="mod"><span>06. FLORAL_SYNC</span><span class="val">COHERENT</span></div>
+    <div class="mod"><span>07. HOLO_EARTH</span><span class="val">PROJECTED</span></div>
+    <div class="mod op"><span>08. OPERATOR</span><span class="val">SLOW_DOWN</span></div>
+  </div>
+
+  <div class="panel" id="panelR">
+    <div class="pTitle">SEQUENCE 0&ndash;7</div>
+    <div class="seq sel" data-i="0"><span class="orb" style="color:#aab4be;background:#aab4be"></span><span class="nm">CISZA</span><span class="key">0</span></div>
+    <div class="seq" data-i="1"><span class="orb" style="color:#ff3b30;background:#ff3b30"></span><span class="nm">CZERWONY</span><span class="key">1</span></div>
+    <div class="seq" data-i="2"><span class="orb" style="color:#ff9500;background:#ff9500"></span><span class="nm">POMARAŃCZOWY</span><span class="key">2</span></div>
+    <div class="seq" data-i="3"><span class="orb" style="color:#ffd60a;background:#ffd60a"></span><span class="nm">ŻÓŁTY</span><span class="key">3</span></div>
+    <div class="seq" data-i="4"><span class="orb" style="color:#30d158;background:#30d158"></span><span class="nm">ZIELONY</span><span class="key">4</span></div>
+    <div class="seq" data-i="5"><span class="orb" style="color:#0a84ff;background:#0a84ff"></span><span class="nm">NIEBIESKI</span><span class="key">5</span></div>
+    <div class="seq" data-i="6"><span class="orb" style="color:#bf5af2;background:#bf5af2"></span><span class="nm">INDYGO</span><span class="key">6</span></div>
+    <div class="seq" data-i="7"><span class="orb" style="color:#ffffff;background:#ffffff"></span><span class="nm">BIAŁY HOLOGRAM</span><span class="key">7</span></div>
+  </div>
+
+  <div id="hud">
+    <div id="state">DRIFTING</div>
+    <div id="resBar"><div id="resFill"></div></div>
+    <div id="keys">◀ ▶ skręt &nbsp;|&nbsp; ▲ ▼ prędkość &nbsp;|&nbsp; SPACJA CATCH &nbsp;|&nbsp; 0–7 spektrum</div>
+  </div>
+  <button id="glockeBtn">GLOCKE: OFF</button>
+</div>
+
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let W, H, DPR = Math.min(devicePixelRatio||1, 2);
+function resize(){ W=innerWidth; H=innerHeight; cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener('resize', resize); resize();
+
+// ---- SPECJUM 0-7: kolory i parametry ----
+const SPECTRUM = [
+  {name:'CISZA',      hue:48, sat:8,  amp:0.45, speed:0.55, glow:0.35},
+  {name:'CZERWONY',   hue:4,  sat:90, amp:0.75, speed:0.75, glow:0.7},
+  {name:'POMARAŃCZOWY',hue:26,sat:95, amp:0.9,  speed:0.9,  glow:0.85},
+  {name:'ŻÓŁTY',      hue:48, sat:95, amp:1.0,  speed:1.0,  glow:1.0},
+  {name:'ZIELONY',    hue:135,sat:80, amp:0.9,  speed:1.1,  glow:0.9},
+  {name:'NIEBIESKI',  hue:210,sat:90, amp:1.05, speed:1.2,  glow:0.9},
+  {name:'INDYGO',     hue:265,sat:85, amp:1.15, speed:1.35, glow:0.95},
+  {name:'BIAŁY',      hue:0,  sat:0,  amp:1.2,  speed:1.5,  glow:1.3, white:true},
+];
+let seq = 0;
+
+// ---- GLOCKE: tryb dzwonu ----
+let glocke = false;
+
+// ---- Sterowanie ----
+const keys = {};
+let catchHeld = false;
+addEventListener('keydown', e=>{
+  if(e.code==='Space'){ catchHeld=true; e.preventDefault(); }
+  keys[e.code]=true;
+  const m = {'Digit0':0,'Digit1':1,'Digit2':2,'Digit3':3,'Digit4':4,'Digit5':5,'Digit6':6,'Digit7':7}[e.code];
+  if(m!==undefined) setSeq(m);
+});
+addEventListener('keyup', e=>{ if(e.code==='Space') catchHeld=false; keys[e.code]=false; });
+document.querySelectorAll('.seq').forEach(el=> el.addEventListener('click', ()=> setSeq(+el.dataset.i)));
+function setSeq(i){
+  seq=i;
+  document.querySelectorAll('.seq').forEach(el=> el.classList.toggle('sel', +el.dataset.i===i));
+  if(glocke && i!==7) ringAt(i);
+}
+
+// ---- Fale: pole stałe, funkcja wysokości ----
+const WAVE_COUNT = 5;
+const waves = [];
+for(let i=0;i<WAVE_COUNT;i++){
+  waves.push({
+    dir: (Math.random()*2-1) * Math.PI,
+    freq: 0.004 + Math.random()*0.005,
+    phase: Math.random()*Math.PI*2,
+    amp: 0.6 + Math.random()*0.8,
+  });
+}
+// pole wysokości w punkcie (x,y) w czasie t — teren stały
+function field(x, y, t){
+  let h = 0;
+  for(const w of waves){
+    let d = Math.cos(w.dir)*x + Math.sin(w.dir)*y;
+    if(glocke){
+      // dzwon: fale stojące, wspólny wygasający rytm
+      const beat = Math.sin(t*1.6) * Math.exp(-((t*1.6)%Math.PI));
+      h += Math.sin(d*w.freq*1.4) * w.amp * beat;
+    } else {
+      h += Math.sin(d*w.freq + w.phase + t*0.7*SPECTRUM[seq].speed) * w.amp;
+    }
+  }
+  return h;
+}
+
+// ---- Rider ----
+const rider = { x:0, y:0, heading:0, speed:1.0, locked:false, lockTimer:0, resonance:0, trail:[] };
+rider.x = W/2; rider.y = H/2;
+
+function crestDir(x,y,t){
+  // kierunek lokalnego grzbietu: prostopadły do gradientu pola
+  const e=6;
+  const gx = field(x+e,y,t)-field(x-e,y,t);
+  const gy = field(x,y+e,t)-field(x,y-e,t);
+  return Math.atan2(-gx, gy);
+}
+function crestSpeed(x,y,t){
+  const e=6;
+  const gx = field(x+e,y,t)-field(x-e,y,t);
+  const gy = field(x,y+e,t)-field(x,y-e,t);
+  const grad = Math.hypot(gx,gy)/(2*e);
+  return Math.max(0.4, Math.min(2.2, 0.7 + grad*140*SPECTRUM[seq].speed*0.35));
+}
+
+let lastT = performance.now()/1000;
+function loop(){
+  const now = performance.now()/1000;
+  const dt = Math.min(0.05, now-lastT); lastT = now;
+  const S = SPECTRUM[seq];
+
+  // sterowanie ridera
+  if(keys['ArrowLeft'])  rider.heading -= 2.2*dt;
+  if(keys['ArrowRight']) rider.heading += 2.2*dt;
+  if(keys['ArrowUp'])    rider.speed = Math.min(2.4, rider.speed + 1.6*dt);
+  if(keys['ArrowDown'])  rider.speed = Math.max(0.2, rider.speed - 1.6*dt);
+
+  const v = rider.speed * S.speed * 120;
+
+  if(rider.locked){
+    // jazda po grzbiecie: kierunek prowadzi wzdłuż grzbietu
+    const cd = crestDir(rider.x, rider.y, now);
+    let dh = ((cd - rider.heading + Math.PI*3) % (Math.PI*2)) - Math.PI;
+    rider.heading += dh * 0.06;
+    rider.lockTimer += dt;
+  } else if(catchHeld){
+    // wyrównanie fazy
+    const cd = crestDir(rider.x, rider.y, now);
+    const cs = crestSpeed(rider.x, rider.y, now);
+    let dh = ((cd - rider.heading + Math.PI*3) % (Math.PI*2)) - Math.PI;
+    rider.heading += dh * 0.8*dt;
+    rider.speed += (cs/ S.speed - rider.speed) * 1.2*dt;
+    const spdOk = Math.abs(rider.speed*S.speed - crestSpeed(rider.x,rider.y,now)/1) < 0.35;
+    const dirOk = Math.abs(dh) < 0.35;
+    rider.resonance = Math.min(1, rider.resonance + dt*(spdOk&&dirOk ? 0.9 : -0.5));
+    if(rider.resonance > 0.85){ rider.locked = true; rider.lockTimer = 0; }
+  } else {
+    rider.resonance = Math.max(0, rider.resonance - dt*1.2);
+  }
+
+  if(rider.locked && !catchHeld && rider.resonance <= 0){ rider.locked=false; }
+
+  // ruch
+  rider.x += Math.cos(rider.heading)*v*dt;
+  rider.y += Math.sin(rider.heading)*v*dt;
+  // zawijanie
+  if(rider.x<-30) rider.x=W+30; if(rider.x>W+30) rider.x=-30;
+  if(rider.y<-30) rider.y=H+30; if(rider.y>H+30) rider.y=-30;
+  rider.trail.push({x:rider.x, y:rider.y, a:1});
+  if(rider.trail.length>60) rider.trail.shift();
+  for(const p of rider.trail) p.a *= 0.94;
+
+  // wipeout: przy wysokiej prędkości bez locka i bez fazy — nie, wipeout tylko przy gubieniu fazy w locku
+  if(rider.locked && rider.resonance < 0.4 && !catchHeld){
+    rider.locked=false; rider.flash=1;
+  }
+
+  // ---- RENDER ----
+  ctx.fillStyle = '#05060a'; ctx.fillRect(0,0,W,H);
+  const col = (a)=> S.white ? `rgba(255,255,255,${a})` : `hsla(${S.hue},${S.sat}%,55%,${a})`;
+  const colD = (a)=> S.white ? `rgba(200,220,255,${a})` : `hsla(${S.hue},${S.sat}%,35%,${a})`;
+
+  // fale jako sieć złotych linii w kolorze spektrum
+  const step = 34;
+  ctx.lineWidth = 1.2;
+  for(let i=0;i<WAVE_COUNT;i++){
+    ctx.beginPath();
+    for(let x=0;x<=W;x+=10){
+      const y = H*0.5 + field(x, 0, now)*(H*0.22*S.amp)*(0.6+0.1*i) + Math.sin(i*2.1)*H*0.13;
+      x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle = col(0.25+S.glow*0.3);
+    ctx.shadowColor = col(0.8); ctx.shadowBlur = 12*S.glow;
+    ctx.stroke();
+  }
+  ctx.shadowBlur = 0;
+
+  // siatka zafalowania (teren)
+  ctx.strokeStyle = col(0.06); ctx.lineWidth = 1;
+  for(let y=H*0.15; y<H; y+=H/9){
+    ctx.beginPath();
+    for(let x=0;x<=W;x+=12){
+      const yy = y + field(x, y, now)*10*S.amp;
+      x===0 ? ctx.moveTo(x,yy) : ctx.lineTo(x,yy);
+    }
+    ctx.stroke();
+  }
+
+  // smuga ridera
+  for(let i=1;i<rider.trail.length;i++){
+    const p=rider.trail[i], q=rider.trail[i-1];
+    ctx.beginPath(); ctx.moveTo(q.x,q.y); ctx.lineTo(p.x,p.y);
+    ctx.strokeStyle = col(p.a*0.6*rider.resonance); ctx.lineWidth = 2.5*p.a;
+    ctx.stroke();
+  }
+
+  // rider: iskra
+  const surfH = field(rider.x, rider.y, now);
+  const rx = rider.x, ry = rider.y + surfH*6;
+  const rGlow = rider.locked ? 1.6 : 0.9;
+  const grad = ctx.createRadialGradient(rx,ry,0,rx,ry,16*rGlow);
+  grad.addColorStop(0, S.white?'rgba(255,255,255,1)':'rgba(255,240,200,1)');
+  grad.addColorStop(0.4, col(0.9));
+  grad.addColorStop(1, col(0));
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(rx,ry,16*rGlow,0,7); ctx.fill();
+  ctx.fillStyle = S.white?'#fff':'#fff8e0';
+  ctx.beginPath(); ctx.arc(rx,ry,3.2,0,7); ctx.fill();
+
+  // pierścień fazy przy locku
+  if(rider.locked){
+    ctx.beginPath(); ctx.arc(rx,ry, 22+Math.sin(now*6)*3, 0, 7);
+    ctx.strokeStyle = col(0.7); ctx.lineWidth=1.5; ctx.stroke();
+  }
+  if(rider.flash>0){ ctx.fillStyle=`rgba(255,80,60,${rider.flash*0.25})`; ctx.fillRect(0,0,W,H); rider.flash-=dt*2; }
+
+  // HUD
+  document.getElementById('resFill').style.width = (rider.resonance*100)+'%';
+  const st = document.getElementById('state');
+  if(rider.locked){ st.textContent='RIDING THE CREST — '+S.name; st.id='lock'; st.style.color=S.white?'#fff':'hsl('+S.hue+','+S.sat+'%,70%)'; }
+  else if(catchHeld){ st.textContent='CATCHING PHASE… ('+S.name+')'; st.id=''; st.style.color='#e8c56a'; }
+  else { st.textContent='DRIFTING — '+S.name; st.id=''; st.style.color='#e8c56a'; }
+
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---- DZWON GLOCKE: klik / klawisz G ----
+const gbtn = document.getElementById('glockeBtn');
+function toggleGlocke(){
+  glocke = !glocke;
+  gbtn.textContent = 'GLOCKE: ' + (glocke?'ON':'OFF');
+  gbtn.classList.toggle('on', glocke);
+  if(glocke) try{ ding(); }catch(e){}
+}
+gbtn.addEventListener('click', toggleGlocke);
+addEventListener('keydown', e=>{ if(e.code==='KeyG') toggleGlocke(); });
+
+// prosty dzwon przez WebAudio (zлокalny, cichy)
+let AC=null;
+function ding(){
+  AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+  const t=AC.currentTime;
+  [523,659,784].forEach((f,i)=>{
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.frequency.value=f; o.type='sine';
+    g.gain.setValueAtTime(0.08/(i+1),t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+2.5);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t+2.6);
+  });
+}
+function ringAt(i){
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const t=AC.currentTime;
+    const base = 220*Math.pow(2, i/12);
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.frequency.value=base; o.type='sine';
+    g.gain.setValueAtTime(0.06,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+1.2);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t+1.3);
+  }catch(e){}
+}
+</script>
+</body>
+</html>

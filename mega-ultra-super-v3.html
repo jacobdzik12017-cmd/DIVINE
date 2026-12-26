@@ -1,0 +1,968 @@
+; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 4px;
+    margin-top: 2px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .row button { flex: 1 1 auto; }
+  label.ctl {
+    display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #b8c2d6;
+  }
+  label.ctl .lbl-top {
+    display: flex; justify-content: space-between; font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+  .readout {
+    background: #07090e; border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 9px; font: 11.5px/1.45 ui-monospace, Menlo, Consolas, monospace;
+    color: #c7d4ea; white-space: pre-wrap; font-variant-numeric: tabular-nums;
+  }
+  .legend {
+    font-size: 11.5px; color: var(--muted); line-height: 1.45;
+  }
+  .sw {
+    display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: -1px; margin-right: 2px;
+  }
+
+  @media (max-width: 820px) {
+    .workspace { flex-direction: column; }
+    .stage { flex: 1 1 55%; min-height: 260px; }
+    aside.sidebar {
+      width: 100%; flex: 0 0 42%; border-left: none; border-top: 1px solid var(--border);
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>Mega Ultra Super v1</h1>
+      <span>Cosmos 4D · Penrose · World Gears</span>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-mode="hybrid" role="tab">Hybrid</button>
+      <button class="tab-btn" data-mode="cosmos" role="tab">4D Cosmos</button>
+      <button class="tab-btn" data-mode="penrose" role="tab">Penrose</button>
+      <button class="tab-btn" data-mode="gears" role="tab">World Gears</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div class="stage">
+      <canvas id="mainCanvas"></canvas>
+      <div class="hud-badge" id="hudBadge">Initializing…</div>
+      <div class="hud-hint" id="hudHint"></div>
+    </div>
+
+    <aside class="sidebar">
+      <!-- HYBRID CONTROLS -->
+      <div class="panel-section active" id="panel-hybrid">
+        <div class="sec-title">Hybrid Coupling</div>
+        <div class="legend">
+          All three simulations run together on one canvas. The planetary carrier speed (ω) gently drives the Penrose phason drift and cosmic time speed.
+        </div>
+        <label class="ctl">
+          <span class="lbl-top"><span>Penrose Layer Opacity</span><b id="hyPenOut">45%</b></span>
+          <input id="hyPenAlpha" type="range" min="0" max="100" value="45">
+        </label>
+        <label class="ctl">
+          <span class="lbl-top"><span>Cosmos Layer Opacity</span><b id="hyCosOut">75%</b></span>
+          <input id="hyCosAlpha" type="range" min="0" max="100" value="75">
+        </label>
+        <label class="ctl">
+          <span class="lbl-top"><span>Gears Ring Opacity</span><b id="hyGearOut">65%</b></span>
+          <input id="hyGearAlpha" type="range" min="0" max="100" value="65">
+        </label>
+        <div class="row">
+          <button id="hyCouple" aria-pressed="true">Gear ω Coupling: ON</button>
+          <button id="hyPause">Pause All</button>
+        </div>
+        <div class="sec-title">Quick Actions</div>
+        <div class="row">
+          <button id="hyZoomSun">Zoom to 4D Solar</button>
+          <button id="hyZoomGal">Back to Galaxy</button>
+        </div>
+        <div class="row">
+          <button id="hyMag" aria-pressed="true">Magnetic Gears</button>
+          <button id="hyGrid" aria-pressed="false">Pentagrid Ribbons</button>
+        </div>
+        <div class="readout" id="hyReadout">Carrier ω = 0.00 rpm</div>
+      </div>
+
+      <!-- COSMOS 4D CONTROLS -->
+      <div class="panel-section" id="panel-cosmos">
+        <div class="sec-title">Unified Color-as-Physics (60 kpc → 4D Solar)</div>
+        <div class="row">
+          <button id="cPlay">Pause</button>
+          <button id="cRev">Reverse</button>
+          <button id="cDM" class="active">Dark Matter: ON</button>
+          <button id="cLow" class="active">Low Power: ON</button>
+        </div>
+        <div class="row">
+          <button id="cToSun">Zoom to Solar</button>
+          <button id="cToGal">Back to Galaxy</button>
+          <button id="cTour" class="tour">▶ Alice Tour</button>
+          <button id="cReset4D">Reset 4D</button>
+        </div>
+        <label class="ctl"><span class="lbl-top"><span>Amplify RGB</span><b id="cAmpOut">×3.0</b></span><input id="cAmp" type="range" min="1" max="20" step="0.5" value="3"></label>
+        <label class="ctl"><span class="lbl-top"><span>Green (Hidden/w)</span><b id="cGOut">×1.0</b></span><input id="cGScale" type="range" min="0.2" max="5" step="0.1" value="1"></label>
+        <label class="ctl"><span class="lbl-top"><span>Speed</span><b id="cSpdOut"></b></span><input id="cSpd" type="range" min="0" max="100" value="45"></label>
+        <label class="ctl"><span class="lbl-top"><span>Zoom</span><b id="cZoomOut">60.00 kpc</b></span><input id="cZoom" type="range" min="0" max="1500" value="0"></label>
+        <div class="sec-title">4D Local Slice & Rotation</div>
+        <label class="ctl"><span class="lbl-top"><span>4D w-slice</span><b id="cWOut">0.00 AU</b></span><input id="cWSlice" type="range" min="-15" max="15" step="0.25" value="0"></label>
+        <label class="ctl"><span class="lbl-top"><span>Rotate xw</span><b id="cXWOut">0°</b></span><input id="cRotXW" type="range" min="-180" max="180" step="1" value="0"></label>
+        <label class="ctl"><span class="lbl-top"><span>Rotate yw</span><b id="cYWOut">0°</b></span><input id="cRotYW" type="range" min="-180" max="180" step="1" value="0"></label>
+        <label class="ctl"><span class="lbl-top"><span>Rotate zw</span><b id="cZWOut">0°</b></span><input id="cRotZW" type="range" min="-180" max="180" step="1" value="0"></label>
+        <div class="readout" id="cInfo">Tap canvas to audit Galactic quadrature or 4D Solar acceleration & RGB.</div>
+        <div class="legend">
+          <span class="sw" style="background:#f55"></span><b>R</b> Gravity/density ·
+          <span class="sw" style="background:#5f5"></span><b>G</b> Dark/w-slice ·
+          <span class="sw" style="background:#55f"></span><b>B</b> Orbital speed
+        </div>
+      </div>
+
+      <!-- PENROSE CONTROLS -->
+      <div class="panel-section" id="panel-penrose">
+        <div class="sec-title">De Bruijn Penrose Pentagrid</div>
+        <div class="row">
+          <button id="pPause">Pause Drift</button>
+          <button id="pDrift" class="active">Drift: ON</button>
+          <button id="pGrid" aria-pressed="false">Pentagrid: OFF</button>
+          <button id="pReset">Reset View</button>
+        </div>
+        <label class="ctl"><span class="lbl-top"><span>Phason φ</span><b id="pPhiOut">0.00</b></span><input id="pPhi" type="range" min="-2" max="2" step="0.02" value="0"></label>
+        <label class="ctl"><span class="lbl-top"><span>Phason ψ</span><b id="pPsiOut">0.30</b></span><input id="pPsi" type="range" min="-3.14" max="3.14" step="0.02" value="0.3"></label>
+        <label class="ctl"><span class="lbl-top"><span>Zoom (px/edge)</span><b id="pScaleOut">45</b></span><input id="pScale" type="range" min="12" max="160" step="1" value="45"></label>
+        <div class="readout" id="pInfo">Tiles: 0</div>
+        <div class="legend">
+          Drag to pan · Wheel to zoom · Hotkeys (in Penrose mode): Space pause, [ / ] phase, G pentagrid, D drift, R reset.
+        </div>
+      </div>
+
+      <!-- WORLD GEARS CONTROLS -->
+      <div class="panel-section" id="panel-gears">
+        <div class="sec-title">Planetary World Gears</div>
+        <label class="ctl"><span class="lbl-top"><span>Outer Ring ω (rpm)</span><b id="gROut">12.0</b></span><input id="gR" type="range" min="-30" max="30" step="0.5" value="12"></label>
+        <label class="ctl"><span class="lbl-top"><span>Sun Gear ω (rpm)</span><b id="gSOut">-12.0</b></span><input id="gS" type="range" min="-30" max="30" step="0.5" value="-12"></label>
+        <div class="row">
+          <button id="gEq">Equal &amp; Opposite</button>
+          <button id="gStop">Stop World</button>
+        </div>
+        <div class="row" id="gTeethRow">
+          <button data-z="24">Sun 24</button>
+          <button data-z="36" aria-pressed="true">Sun 36</button>
+          <button data-z="48">Sun 48</button>
+        </div>
+        <div class="row">
+          <button id="gMag" aria-pressed="false">Magnetic Coupling (visual)</button>
+        </div>
+        <div class="readout" id="gInfo">World: 0.00 rpm</div>
+        <div class="legend">
+          ω_world = (Zs·ωs + Zr·ωr) / (Zs + Zr), Zr = 72. Central globe sits on the planet carrier.
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const D = Math.PI / 180;
+  const $ = id => document.getElementById(id);
+
+  // Shared high-DPI canvas
+  const cv = $('mainCanvas');
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  let W = 800, H = 600, DPR = 1;
+
+  function resize() {
+    const rect = cv.getBoundingClientRect();
+    W = Math.max(1, Math.round(rect.width));
+    H = Math.max(1, Math.round(rect.height));
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    PenroseSim.dirty = true;
+  }
+  window.addEventListener('resize', resize);
+
+  // Global app state
+  const App = {
+    mode: 'hybrid',
+    pausedAll: false,
+    coupleGears: true,
+    hyPenAlpha: 0.45,
+    hyCosAlpha: 0.75,
+    hyGearAlpha: 0.65
+  };
+
+  // =========================================================
+  // 1. PENROSE PENTAGRID MODULE
+  // =========================================================
+  const PenroseSim = (() => {
+    const CZ = [0,1,2,3,4].map(j => Math.cos(TAU * j / 5));
+    const SZ = [0,1,2,3,4].map(j => Math.sin(TAU * j / 5));
+    const GAMMA0 = [0.2137, -0.3412, 0.1086, 0.3071, -0.2882];
+    const gridColors = ['#78b4dc', '#a08cdc', '#6ed2b4', '#dc8c8c', '#dcc86e'];
+
+    const buf = { n: 0, cap: 0, v: new Float64Array(0), t: new Uint8Array(0), fj: new Uint8Array(0), fk: new Uint8Array(0) };
+    let screen = new Float32Array(0);
+
+    const st = {
+      scale: 45, ox: 0, oy: 0,
+      phi: 0, psi: 0.3,
+      drift: true, paused: false, driftT: 0,
+      grid: false, dirty: true
+    };
+
+    function gammaFor(phi, psi) {
+      const g = []; let m = 0;
+      for (let j = 0; j < 5; j++) { g[j] = GAMMA0[j] + phi * Math.cos(2 * TAU * j / 5 + psi); m += g[j]; }
+      m /= 5;
+      return g.map(x => x - m);
+    }
+    function growBuf(need) {
+      if (need <= buf.cap) return;
+      const cap = Math.max(need, buf.cap * 2, 4096);
+      const v = new Float64Array(cap * 8); v.set(buf.v);
+      const t = new Uint8Array(cap); t.set(buf.t);
+      const fj = new Uint8Array(cap); fj.set(buf.fj);
+      const fk = new Uint8Array(cap); fk.set(buf.fk);
+      buf.v = v; buf.t = t; buf.fj = fj; buf.fk = fk; buf.cap = cap;
+    }
+    function buildTiles(gamma, ox, oy, R) {
+      let gx = 0, gy = 0;
+      for (let j = 0; j < 5; j++) { gx += gamma[j] * CZ[j]; gy += gamma[j] * SZ[j]; }
+      const zox = (ox - gx) / 2.5, zoy = (oy - gy) / 2.5, zR = (R + 4) / 2.5;
+      const lo = [], hi = [];
+      for (let j = 0; j < 5; j++) {
+        const c = CZ[j] * zox + SZ[j] * zoy;
+        lo[j] = Math.floor(c - zR + gamma[j]); hi[j] = Math.ceil(c + zR + gamma[j]);
+      }
+      const lim = (R + 1.5) * (R + 1.5);
+      let n = 0;
+      for (let j = 0; j < 4; j++) for (let k = j + 1; k < 5; k++) {
+        const det = CZ[j] * SZ[k] - SZ[j] * CZ[k];
+        const d = k - j, thick = (d === 1 || d === 4) ? 1 : 0;
+        for (let a = lo[j]; a <= hi[j]; a++) {
+          const c1 = a - gamma[j];
+          for (let b = lo[k]; b <= hi[k]; b++) {
+            const c2 = b - gamma[k];
+            const px = (c1 * SZ[k] - c2 * SZ[j]) / det, py = (CZ[j] * c2 - CZ[k] * c1) / det;
+            let bx = (a - 1) * CZ[j] + (b - 1) * CZ[k], by = (a - 1) * SZ[j] + (b - 1) * SZ[k];
+            for (let m = 0; m < 5; m++) {
+              if (m === j || m === k) continue;
+              const K = Math.floor(CZ[m] * px + SZ[m] * py + gamma[m]);
+              bx += K * CZ[m]; by += K * SZ[m];
+            }
+            const cx = bx + (CZ[j] + CZ[k]) / 2, cy = by + (SZ[j] + SZ[k]) / 2;
+            const dx = cx - ox, dy = cy - oy;
+            if (dx * dx + dy * dy > lim) continue;
+            if (n >= buf.cap) growBuf(n + 1);
+            const o = n * 8;
+            buf.v[o] = bx; buf.v[o + 1] = by;
+            buf.v[o + 2] = bx + CZ[j]; buf.v[o + 3] = by + SZ[j];
+            buf.v[o + 4] = bx + CZ[j] + CZ[k]; buf.v[o + 5] = by + SZ[j] + SZ[k];
+            buf.v[o + 6] = bx + CZ[k]; buf.v[o + 7] = by + SZ[k];
+            buf.t[n] = thick; buf.fj[n] = j; buf.fk[n] = k;
+            n++;
+          }
+        }
+      }
+      buf.n = n;
+      return n;
+    }
+
+    return {
+      get dirty() { return st.dirty; },
+      set dirty(v) { st.dirty = v; },
+      state: st,
+      get tileCount() { return buf.n; },
+      reset() {
+        st.scale = Math.max(24, Math.min(W, H) / 18);
+        st.ox = 0; st.oy = 0; st.phi = 0; st.psi = 0.3; st.driftT = 0; st.dirty = true;
+        $('pPhi').value = 0; $('pPsi').value = 0.3; $('pScale').value = Math.round(st.scale);
+      },
+      update(dt, rateMult = 1) {
+        if (st.drift && !st.paused && !App.pausedAll) {
+          st.driftT += dt * rateMult;
+          st.dirty = true;
+        }
+      },
+      render(targetCtx, alpha = 1) {
+        if (alpha <= 0.005) return;
+        const dT = st.driftT;
+        const phi = st.phi + 0.5 * Math.sin(TAU * dT / 240);
+        const psi = st.psi + TAU * dT / 900;
+        const cx0 = st.ox + 0.7 * Math.cos(TAU * dT / 300);
+        const cy0 = st.oy + 0.7 * Math.sin(TAU * dT / (300 * 1.37));
+        const s = st.scale;
+        const R = Math.hypot(W, H) / 2 / s;
+        const n = buildTiles(gammaFor(phi, psi), cx0, cy0, R);
+        if (screen.length < n * 8) screen = new Float32Array(buf.cap * 8);
+        const hw = W / 2, hh = H / 2, v = buf.v;
+        for (let i = 0, e = n * 8; i < e; i += 2) {
+          screen[i] = hw + (v[i] - cx0) * s;
+          screen[i + 1] = hh + (v[i + 1] - cy0) * s;
+        }
+
+        targetCtx.save();
+        targetCtx.globalAlpha = alpha;
+        for (let pass = 0; pass < 2; pass++) {
+          const thick = pass === 1 ? 1 : 0;
+          targetCtx.beginPath();
+          for (let i = 0; i < n; i++) {
+            if (buf.t[i] !== thick) continue;
+            const o = i * 8;
+            targetCtx.moveTo(screen[o], screen[o + 1]);
+            targetCtx.lineTo(screen[o + 2], screen[o + 3]);
+            targetCtx.lineTo(screen[o + 4], screen[o + 5]);
+            targetCtx.lineTo(screen[o + 6], screen[o + 7]);
+            targetCtx.closePath();
+          }
+          targetCtx.fillStyle = thick ? 'rgba(242,184,75,0.085)' : 'rgba(150,92,26,0.11)';
+          targetCtx.fill();
+        }
+        targetCtx.beginPath();
+        for (let i = 0; i < n; i++) {
+          const o = i * 8;
+          targetCtx.moveTo(screen[o], screen[o + 1]);
+          targetCtx.lineTo(screen[o + 2], screen[o + 3]);
+          targetCtx.lineTo(screen[o + 4], screen[o + 5]);
+          targetCtx.lineTo(screen[o + 6], screen[o + 7]);
+          targetCtx.closePath();
+        }
+        targetCtx.globalAlpha = alpha * (0.82 + 0.05 * Math.sin(TAU * dT / 23));
+        targetCtx.strokeStyle = '#f2b84b';
+        targetCtx.lineWidth = 1.6;
+        targetCtx.lineJoin = 'round';
+        targetCtx.lineCap = 'round';
+        targetCtx.stroke();
+
+        if (st.grid) {
+          targetCtx.lineWidth = 1.0;
+          targetCtx.globalAlpha = alpha * 0.55;
+          for (let f = 0; f < 5; f++) {
+            targetCtx.beginPath();
+            for (let i = 0; i < n; i++) {
+              const o = i * 8, fj = buf.fj[i], fk = buf.fk[i];
+              if (fj === f) {
+                targetCtx.moveTo((screen[o] + screen[o + 2]) / 2, (screen[o + 1] + screen[o + 3]) / 2);
+                targetCtx.lineTo((screen[o + 6] + screen[o + 4]) / 2, (screen[o + 7] + screen[o + 5]) / 2);
+              } else if (fk === f) {
+                targetCtx.moveTo((screen[o] + screen[o + 6]) / 2, (screen[o + 1] + screen[o + 7]) / 2);
+                targetCtx.lineTo((screen[o + 2] + screen[o + 4]) / 2, (screen[o + 3] + screen[o + 5]) / 2);
+              }
+            }
+            targetCtx.strokeStyle = gridColors[f];
+            targetCtx.stroke();
+          }
+        }
+        targetCtx.restore();
+        st.dirty = false;
+      }
+    };
+  })();
+
+  // =========================================================
+  // 2. COSMOS 4D MODULE (Galaxy 60 kpc -> 4D Solar System)
+  // =========================================================
+  const CosmosSim = (() => {
+    const GAL_MAX_W = 60.0, HANDOFF_START_W = 0.02, GAL_MIN_W = 0.001;
+    const SOLAR_MAX_AU = 75.0, SOLAR_MIN_AU = 5.0;
+    const SOLAR_MIN_W = GAL_MIN_W * SOLAR_MIN_AU / SOLAR_MAX_AU;
+    const auFromW = w => w / GAL_MIN_W * SOLAR_MAX_AU;
+    const ZOOM_SLIDER_MAX = 1500, GAL_SLIDER_MAX = 1000;
+    const RS = 20, C_NFW = 12, MDM_TOT = 1e12, RD = 3, G_GAL = 4.3009e-6, SUN_R = 8.2;
+
+    const PLANETS = [
+      ['Mercury', 0.3871, 0.2056, 252.25, 77.46, 87.969,  1.66e-7, [170,160,150], 2.5, 0.2],
+      ['Venus',   0.7233, 0.0068, 181.98, 131.60, 224.701, 2.45e-6, [235,200,130], 3.5, 0.4],
+      ['Earth',   1.0000, 0.0167, 100.46, 102.94, 365.256, 3.00e-6, [80,150,255],  3.5, 0.6],
+      ['Mars',    1.5237, 0.0934, -4.55,  -23.94, 686.98,  3.23e-7, [230,100,60],  3.0, 0.9],
+      ['Jupiter', 5.2029, 0.0484, 34.40,  14.73,  4332.59, 9.55e-4, [215,170,125], 6.0, 2.0],
+      ['Saturn',  9.5367, 0.0539, 49.95,  92.60,  10759.2, 2.86e-4, [225,205,140], 5.0, 3.2],
+      ['Uranus',  19.189, 0.0473, 313.24, 170.95, 30688.5, 4.37e-5, [130,220,225], 4.5, 5.0],
+      ['Neptune', 30.070, 0.0086, -55.12, 44.96,  60182,   5.15e-5, [80,110,240],  4.5, 7.0]
+    ];
+
+    const FW = 320, FC = 160;
+    const offGal = document.createElement('canvas'), ogGal = offGal.getContext('2d');
+    const off4D = document.createElement('canvas'), og4D = off4D.getContext('2d');
+
+    let tMyr = 0, solarDays = 0, running = true, dir = 1, dmOn = true, lowPower = true;
+    let viewW = GAL_MAX_W, cx = 0, cy = 0, localCxAU = 0, localCyAU = 0;
+    let pick = null, glide = null, followSun = false;
+    let lastGalField = 0, last4DField = 0, lastShownPlanets = [], stars = [];
+    let tourTimer = null, tourStart = 0, tourWasRunning = true, tourGlidedToSun = false, tourGlidedHome = false;
+
+    const toneMap = (val, amp) => {
+      const v = Math.max(0, val);
+      return 255 * (Math.log1p(8 * v * amp) / Math.log1p(8 * (1 + v * amp * 0.25)));
+    };
+    const hash = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+    function nfwFrac(r) {
+      const x = r / RS;
+      return Math.max(0, Math.min(1, (Math.log(1 + x) - x / (1 + x)) / (Math.log(1 + C_NFW) - C_NFW / (1 + C_NFW))));
+    }
+    function galMasses(r) {
+      const mDM = MDM_TOT * nfwFrac(r);
+      const mBulge = 1.5e10 * (r * r) / ((r + 0.6) * (r + 0.6));
+      const mDisk = 5e10 * (1 - Math.exp(-r / RD) * (1 + r / RD));
+      return { mDM, mBulge, mDisk, mBar: mBulge + mDisk };
+    }
+    function galVels(r) {
+      const m = galMasses(r), rr = Math.max(r, 0.05);
+      const vDM = dmOn ? Math.sqrt(G_GAL * m.mDM / rr) : 0;
+      const vB = Math.sqrt(G_GAL * m.mBulge / rr);
+      const vD = Math.sqrt(G_GAL * m.mDisk / rr);
+      return { vB, vD, vDM, vT: Math.sqrt(vB * vB + vD * vD + vDM * vDM), m };
+    }
+    function galDensity(r, ang) {
+      const bulge = 2.2 * Math.exp(-r * r / 1.2), disk = Math.exp(-r / RD);
+      let arm = 0;
+      for (let k = 0; k < 4; k++) {
+        const spiral = ((ang - Math.log(Math.max(r, 0.6) / 0.6) / Math.tan(12 * D) - k * Math.PI / 2 + Math.PI * 3) % TAU) - Math.PI;
+        arm += Math.exp(-spiral * spiral * 6);
+      }
+      return Math.min(1, bulge + disk * (0.35 + 0.65 * arm / 1.2));
+    }
+    function sunGalPos(t) {
+      const om = galVels(SUN_R).vT / (SUN_R * 977.8);
+      return [SUN_R * Math.cos(om * t), SUN_R * Math.sin(om * t)];
+    }
+    function makeStars() {
+      const N = lowPower ? 550 : 1200;
+      stars = [];
+      for (let i = 0; i < N; i++) {
+        stars.push({
+          r: -RD * Math.log(1 - Math.random() * 0.98) + 0.2,
+          a: Math.random() * TAU,
+          ph: Math.random() * TAU,
+          tw: 0.4 + Math.random() * 0.6,
+          sz: Math.random() < 0.08 ? 2 : 1
+        });
+      }
+    }
+    makeStars();
+
+    function rot4D([x, y, z, w], axw, ayw, azw) {
+      let c = Math.cos(axw), s = Math.sin(axw), nx = x * c - w * s, nw = x * s + w * c; x = nx; w = nw;
+      c = Math.cos(ayw); s = Math.sin(ayw); const ny = y * c - w * s; nw = y * s + w * c; y = ny; w = nw;
+      c = Math.cos(azw); s = Math.sin(azw); const nz = z * c - w * s; nw = z * s + w * c; z = nz; w = nw;
+      return [x, y, z, w];
+    }
+    function getAuWidth() {
+      if (viewW >= GAL_MIN_W) return SOLAR_MAX_AU;
+      return Math.min(SOLAR_MAX_AU, Math.max(SOLAR_MIN_AU, auFromW(viewW)));
+    }
+    function project4D([x, y, z, w], wSlice, rotAngles, auWidth) {
+      const v4 = rot4D([x, y, z, w - wSlice], rotAngles.xw, rotAngles.yw, rotAngles.zw);
+      const persp = 60 / Math.max(10, 60 - v4[3]);
+      const pxPerAU = FW / auWidth;
+      return { v4, persp, xy: [FC + (v4[0] * persp - localCxAU) * pxPerAU, FC - (v4[1] * persp - localCyAU) * pxPerAU] };
+    }
+    function computePlanets4D(days, wSlice, rotAngles, auWidth) {
+      return PLANETS.map(p => {
+        const [, a, e, L, peri, T, , , , wAmp] = p;
+        const M = ((L - peri) * D + TAU * days / T) % TAU;
+        let E = M; for (let k = 0; k < 6; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+        const x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E);
+        const cw = Math.cos(peri * D), sw = Math.sin(peri * D);
+        const px = x * cw - y * sw, py = x * sw + y * cw, wBody = wAmp * Math.sin(E + peri * D);
+        const proj = project4D([px, py, 0, wBody], wSlice, rotAngles, auWidth);
+        return { au: [px, py, 0, wBody], v4: proj.v4, xy: proj.xy, persp: proj.persp };
+      });
+    }
+    function accel4D(xAU, yAU, wSlice, rotAngles, bodies) {
+      const inv = rot4D(rot4D(rot4D([xAU, yAU, 0, 0], 0, 0, -rotAngles.zw), 0, -rotAngles.yw, 0), -rotAngles.xw, 0, 0);
+      inv[3] += wSlice;
+      const [sx, sy, sz, sw] = inv;
+      let ax = 0, ay = 0, az = 0, aw = 0;
+      const rSun = Math.max(Math.hypot(sx, sy, sz, sw), 0.12), gSun = 1 / (rSun * rSun * rSun);
+      ax -= sx * gSun; ay -= sy * gSun; az -= sz * gSun; aw -= sw * gSun;
+      for (let i = 0; i < bodies.length; i++) {
+        const mu = PLANETS[i][6] * 650, b = bodies[i].au;
+        const dx = b[0] - sx, dy = b[1] - sy, dz = b[2] - sz, dw = b[3] - sw;
+        const dist = Math.max(Math.hypot(dx, dy, dz, dw), 0.22), gp = mu / (dist * dist * dist);
+        ax += dx * gp; ay += dy * gp; az += dz * gp; aw += dw * gp;
+      }
+      const aRot = rot4D([ax, ay, az, aw], rotAngles.xw, rotAngles.yw, rotAngles.zw);
+      return { ax: aRot[0], ay: aRot[1], az: aRot[2], aw: aRot[3], mag: Math.hypot(ax, ay, az, aw), vLocal: Math.min(65, 29.78 / Math.sqrt(Math.max(Math.hypot(xAU, yAU, wSlice), 0.15))) };
+    }
+
+    function buildGalField(amp, gScale) {
+      const F = lowPower ? 80 : 112;
+      if (offGal.width !== F) offGal.width = offGal.height = F;
+      const img = ogGal.createImageData(F, F), d = img.data, half = viewW / 2;
+      for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) {
+        const wx = cx - half + (i + 0.5) * (viewW / F), wy = cy + half - (j + 0.5) * (viewW / F);
+        const r = Math.hypot(wx, wy), dens = galDensity(r, Math.atan2(wy, wx)), v = galVels(r);
+        const rawShare = dmOn ? (v.m.mDM / (v.m.mDM + v.m.mBar + 1e-9)) : 0;
+        const grain = !lowPower ? (hash(i * 0.7, j * 0.7) - 0.5) * 0.1 : 0;
+        const n = (j * F + i) * 4;
+        d[n] = toneMap(Math.min(1, dens * (0.92 + grain)), amp);
+        d[n + 1] = toneMap(Math.min(1, rawShare * gScale), amp);
+        d[n + 2] = toneMap(Math.min(1, v.vT / 260), amp);
+        d[n + 3] = 255;
+      }
+      ogGal.putImageData(img, 0, 0);
+    }
+    function build4DField(amp, gScale, wSlice, rotAngles, bodies, auWidth) {
+      const F = lowPower ? 72 : 96;
+      if (off4D.width !== F) off4D.width = off4D.height = F;
+      const img = og4D.createImageData(F, F), d = img.data;
+      const wHiddenNorm = Math.min(1, (Math.abs(wSlice) / 10) * gScale);
+      for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) {
+        const xAU = localCxAU + ((i + 0.5) / F - 0.5) * auWidth, yAU = localCyAU + (0.5 - (j + 0.5) / F) * auWidth;
+        const acc = accel4D(xAU, yAU, wSlice, rotAngles, bodies);
+        let wNear = 0;
+        for (let k = 0; k < bodies.length; k++) {
+          const dw = Math.abs(bodies[k].au[3] - wSlice), dxy = Math.hypot(bodies[k].au[0] - xAU, bodies[k].au[1] - yAU);
+          if (dxy < 3.5) wNear += Math.exp(-dw * 1.4) * Math.exp(-dxy * 0.8) * Math.min(1, PLANETS[k][6] * 1200);
+        }
+        const n = (j * F + i) * 4;
+        d[n] = toneMap(Math.min(1, Math.log1p(acc.mag * 18) / Math.log1p(250)), amp);
+        d[n + 1] = toneMap(Math.min(1, wHiddenNorm * 0.75 + Math.min(0.65, wNear) * gScale), amp);
+        d[n + 2] = toneMap(Math.min(1, acc.vLocal / 55), amp);
+        d[n + 3] = 255;
+      }
+      og4D.putImageData(img, 0, 0);
+    }
+
+    function viewWToSlider(w) {
+      if (w >= GAL_MIN_W) {
+        const clamped = Math.min(GAL_MAX_W, Math.max(GAL_MIN_W, w));
+        return Math.round(GAL_SLIDER_MAX * (Math.log(GAL_MAX_W) - Math.log(clamped)) / (Math.log(GAL_MAX_W) - Math.log(GAL_MIN_W)));
+      }
+      const clampedAU = Math.min(SOLAR_MAX_AU, Math.max(SOLAR_MIN_AU, auFromW(w)));
+      return Math.min(ZOOM_SLIDER_MAX, GAL_SLIDER_MAX + Math.round((ZOOM_SLIDER_MAX - GAL_SLIDER_MAX) * (Math.log(SOLAR_MAX_AU) - Math.log(clampedAU)) / (Math.log(SOLAR_MAX_AU) - Math.log(SOLAR_MIN_AU))));
+    }
+    function sliderToViewW(val) {
+      const v = Math.min(ZOOM_SLIDER_MAX, Math.max(0, +val));
+      if (v <= GAL_SLIDER_MAX) return Math.exp(Math.log(GAL_MAX_W) - (v / GAL_SLIDER_MAX) * (Math.log(GAL_MAX_W) - Math.log(GAL_MIN_W)));
+      const au = Math.exp(Math.log(SOLAR_MAX_AU) - ((v - GAL_SLIDER_MAX) / (ZOOM_SLIDER_MAX - GAL_SLIDER_MAX)) * (Math.log(SOLAR_MAX_AU) - Math.log(SOLAR_MIN_AU)));
+      return au / SOLAR_MAX_AU * GAL_MIN_W;
+    }
+    function speedMyr() { const v = +$('cSpd').value; return v === 0 ? 0 : Math.pow(10, v / 33.3 - 1) * dir; }
+    function glideTo(targetW, trackSun, tx = 0, ty = 0) {
+      followSun = trackSun;
+      if (trackSun || targetW >= GAL_MAX_W) { localCxAU = 0; localCyAU = 0; }
+      glide = { sW: viewW, targetW, sx: cx, sy: cy, tx, ty, trackSun, t0: performance.now() };
+    }
+    function stopTour(restore = true) {
+      if (!tourTimer) return;
+      clearInterval(tourTimer); tourTimer = null;
+      $('cTour').classList.remove('active'); $('cTour').textContent = '▶ Alice Tour';
+      if (restore) { running = tourWasRunning; $('cPlay').textContent = running ? 'Pause' : 'Play'; }
+    }
+    function startTour() {
+      if (tourTimer) { stopTour(true); return; }
+      tourWasRunning = running; running = true; $('cPlay').textContent = 'Pause';
+      tourStart = performance.now(); tourGlidedToSun = false; tourGlidedHome = false;
+      $('cTour').classList.add('active'); $('cTour').textContent = '■ Stop Tour';
+      tourTimer = setInterval(() => {
+        const el = (performance.now() - tourStart) / 1000;
+        if (el < 1.5 && !tourGlidedToSun) { tourGlidedToSun = true; glideTo(GAL_MIN_W, true); }
+        if (el >= 1.5 && el <= 7.5) {
+          const frac = Math.min(1, (el - 1.5) / 6.0);
+          $('cWSlice').value = (-5 + Math.round(frac * 60) / 60 * 10).toFixed(2);
+          $('cRotXW').value = Math.round(Math.sin(frac * Math.PI) * 28);
+          last4DField = 0;
+        }
+        if (el > 7.5 && !tourGlidedHome) { tourGlidedHome = true; $('cWSlice').value = 0; $('cRotXW').value = 0; glideTo(GAL_MAX_W, false, 0, 0); last4DField = 0; }
+        if (el >= 9.0) stopTour(true);
+      }, 100);
+    }
+
+    function screenSquare() {
+      const size = Math.min(W, H) * 0.94;
+      return { size, ox: (W - size) / 2, oy: (H - size) / 2 };
+    }
+
+    return {
+      get viewW() { return viewW; },
+      set viewW(v) { viewW = v; $('cZoom').value = viewWToSlider(v); },
+      get tMyr() { return tMyr; },
+      glideTo, startTour, stopTour, sliderToViewW, viewWToSlider, speedMyr,
+      togglePlay() { if (tourTimer) stopTour(false); running = !running; $('cPlay').textContent = running ? 'Pause' : 'Play'; },
+      reverse() { dir *= -1; },
+      toggleDM() { dmOn = !dmOn; lastGalField = 0; $('cDM').textContent = 'Dark Matter: ' + (dmOn ? 'ON' : 'OFF'); $('cDM').classList.toggle('active', dmOn); },
+      toggleLow() { lowPower = !lowPower; makeStars(); lastGalField = 0; last4DField = 0; $('cLow').textContent = 'Low Power: ' + (lowPower ? 'ON' : 'OFF'); $('cLow').classList.toggle('active', lowPower); },
+      invalidate() { lastGalField = 0; last4DField = 0; },
+      reset4D() { if (tourTimer) stopTour(true); $('cWSlice').value = 0; $('cRotXW').value = 0; $('cRotYW').value = 0; $('cRotZW').value = 0; last4DField = 0; },
+      inspectAt(clientX, clientY) {
+        const rect = cv.getBoundingClientRect();
+        const sq = screenSquare();
+        const lx = clientX - rect.left - sq.ox, ly = clientY - rect.top - sq.oy;
+        if (lx < 0 || ly < 0 || lx > sq.size || ly > sq.size) return;
+        pick = { x: Math.floor(lx / sq.size * FW), y: Math.floor(ly / sq.size * FW) };
+      },
+      update(dt, rateMult = 1) {
+        if (running && !App.pausedAll && dt > 0) {
+          const sp = speedMyr() * rateMult;
+          tMyr += sp * dt;
+          solarDays += sp * 45 * dt;
+        }
+        if (glide) {
+          const p = Math.min(1, (performance.now() - glide.t0) / 1100);
+          const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          viewW = Math.exp(Math.log(glide.sW) + e * (Math.log(glide.targetW) - Math.log(glide.sW)));
+          if (glide.trackSun) { const [sx, sy] = sunGalPos(tMyr); cx = glide.sx + e * (sx - glide.sx); cy = glide.sy + e * (sy - glide.sy); }
+          else { cx = glide.sx + e * (glide.tx - glide.sx); cy = glide.sy + e * (glide.ty - glide.sy); }
+          $('cZoom').value = viewWToSlider(viewW);
+          if (p >= 1) glide = null;
+        }
+        if (followSun && !glide) [cx, cy] = sunGalPos(tMyr);
+      },
+      render(targetCtx, alpha = 1) {
+        if (alpha <= 0.005) return;
+        const sq = screenSquare();
+        const amp = +$('cAmp').value, gScale = +$('cGScale').value, wSlice = +$('cWSlice').value;
+        const rotAngles = { xw: +$('cRotXW').value * D, yw: +$('cRotYW').value * D, zw: +$('cRotZW').value * D };
+        const galAlpha = viewW >= HANDOFF_START_W ? 1 : viewW <= GAL_MIN_W ? 0 : (viewW - GAL_MIN_W) / (HANDOFF_START_W - GAL_MIN_W);
+        const localAlpha = 1 - galAlpha;
+        const now = performance.now();
+        if (galAlpha > 0 && now - lastGalField > 180) { buildGalField(amp, gScale); lastGalField = now; }
+        const auWidth = getAuWidth();
+        if (localAlpha > 0) {
+          lastShownPlanets = computePlanets4D(solarDays, wSlice, rotAngles, auWidth);
+          if (now - last4DField > 120) { build4DField(amp, gScale, wSlice, rotAngles, lastShownPlanets, auWidth); last4DField = now; }
+        }
+
+        const scale = sq.size / FW;
+        targetCtx.save();
+        targetCtx.translate(sq.ox, sq.oy);
+        targetCtx.scale(scale, scale);
+        targetCtx.imageSmoothingEnabled = false;
+
+        if (galAlpha > 0) {
+          targetCtx.globalAlpha = alpha * galAlpha;
+          targetCtx.drawImage(offGal, 0, 0, FW, FW);
+          for (const s of stars) {
+            const om = galVels(s.r).vT / (s.r * 977.8);
+            const a = s.a + om * tMyr, wx = s.r * Math.cos(a), wy = s.r * Math.sin(a);
+            if (Math.abs(wx - cx) > viewW / 2 || Math.abs(wy - cy) > viewW / 2) continue;
+            targetCtx.fillStyle = `rgba(255,255,255,${0.35 + 0.65 * s.tw})`;
+            targetCtx.fillRect(FC + (wx - cx) / viewW * FW, FC - (wy - cy) / viewW * FW, s.sz, s.sz);
+          }
+          const [sx, sy] = sunGalPos(tMyr);
+          const sunX = FC + (sx - cx) / viewW * FW, sunY = FC - (sy - cy) / viewW * FW;
+          targetCtx.fillStyle = 'rgb(255,214,90)';
+          targetCtx.beginPath(); targetCtx.arc(sunX, sunY, 4, 0, TAU); targetCtx.fill();
+        }
+        if (localAlpha > 0) {
+          targetCtx.globalAlpha = alpha * localAlpha;
+          targetCtx.drawImage(off4D, 0, 0, FW, FW);
+          targetCtx.strokeStyle = 'rgba(170,190,225,0.28)'; targetCtx.lineWidth = 1;
+          PLANETS.forEach(p => {
+            const [, a, e, , peri, , , , , wAmp] = p;
+            targetCtx.beginPath();
+            for (let k = 0; k <= 64; k++) {
+              const E = (k / 64) * TAU, x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E);
+              const cw = Math.cos(peri * D), sw = Math.sin(peri * D);
+              const pt = project4D([x * cw - y * sw, x * sw + y * cw, 0, wAmp * Math.sin(E + peri * D)], wSlice, rotAngles, auWidth).xy;
+              k === 0 ? targetCtx.moveTo(pt[0], pt[1]) : targetCtx.lineTo(pt[0], pt[1]);
+            }
+            targetCtx.stroke();
+          });
+          const sun4D = project4D([0, 0, 0, 0], wSlice, rotAngles, auWidth).xy;
+          targetCtx.fillStyle = 'rgb(255,214,90)';
+          targetCtx.beginPath(); targetCtx.arc(sun4D[0], sun4D[1], 6, 0, TAU); targetCtx.fill();
+          lastShownPlanets.forEach((q, i) => {
+            const p = PLANETS[i], rad = Math.max(2, p[8] * Math.sqrt(Math.max(0.45, q.persp)));
+            targetCtx.fillStyle = `rgb(${p[7].join(',')})`;
+            targetCtx.beginPath(); targetCtx.arc(q.xy[0], q.xy[1], rad, 0, TAU); targetCtx.fill();
+            if (i === 5) {
+              targetCtx.strokeStyle = `rgb(${p[7].join(',')})`;
+              targetCtx.beginPath(); targetCtx.ellipse(q.xy[0], q.xy[1], rad * 2.1, rad * 0.7, -0.4, 0, TAU); targetCtx.stroke();
+            }
+          });
+        }
+        targetCtx.restore();
+
+        // Update UI readouts
+        $('cAmpOut').textContent = `×${amp.toFixed(1)}`;
+        $('cGOut').textContent = `×${gScale.toFixed(1)}`;
+        $('cSpdOut').textContent = `${Math.abs(speedMyr()).toFixed(2)} Myr/s ${dir < 0 ? '◀' : '▶'}`;
+        $('cZoomOut').textContent = viewW >= 1 ? `${viewW.toFixed(2)} kpc` : viewW >= HANDOFF_START_W ? `${(viewW * 1000).toFixed(1)} pc` : `${auWidth.toFixed(1)} AU`;
+        $('cWOut').textContent = `${wSlice.toFixed(2)} AU`;
+        $('cXWOut').textContent = `${$('cRotXW').value}°`;
+        $('cYWOut').textContent = `${$('cRotYW').value}°`;
+        $('cZWOut').textContent = `${$('cRotZW').value}°`;
+
+        if (pick) {
+          if (localAlpha > 0.5) {
+            const xAU = localCxAU + (pick.x / FW - 0.5) * auWidth, yAU = localCyAU + (0.5 - pick.y / FW) * auWidth;
+            const acc = accel4D(xAU, yAU, wSlice, rotAngles, lastShownPlanets);
+            $('cInfo').textContent = `[4D Solar] (${xAU.toFixed(2)}, ${yAU.toFixed(2)}, w=${wSlice.toFixed(2)}) AU\n|a4| = ${acc.mag.toFixed(4)} · v = ${acc.vLocal.toFixed(1)} km/s`;
+          } else {
+            const wx = cx - viewW / 2 + pick.x / FW * viewW, wy = cy + viewW / 2 - pick.y / FW * viewW;
+            const r = Math.hypot(wx, wy), v = galVels(r);
+            const share = dmOn ? (v.m.mDM / (v.m.mDM + v.m.mBar) * 100) : 0;
+            $('cInfo').textContent = `[Galactic] r = ${r.toFixed(2)} kpc · DM = ${share.toFixed(1)}%\nv_total = ${v.vT.toFixed(1)} km/s (B:${v.vB.toFixed(0)} D:${v.vD.toFixed(0)} DM:${v.vDM.toFixed(0)})`;
+          }
+        }
+      }
+    };
+  })();
+
+  // =========================================================
+  // 3. WORLD GEARS MODULE
+  // =========================================================
+  const GearsSim = (() => {
+    const Zr = 72, m = 6;
+    let Zs = 36, ts = 0, tr = 0, tc = 0, mag = false, lastCarrierRPM = 0;
+
+    function path(g, x, y, Z, a, ri, ro) {
+      for (let n = 0; n < Z; n++) {
+        const p = TAU / Z, b = a + n * p;
+        [[-0.32, ri], [-0.16, ro], [0.16, ro], [0.32, ri]].forEach(([f, r], i) =>
+          g[n || i ? 'lineTo' : 'moveTo'](x + r * Math.cos(b + f * p), y + r * Math.sin(b + f * p))
+        );
+      }
+      g.closePath();
+    }
+    function disc(g, x, y, r) { g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); }
+    function mark(g, x, y, a, r) { g.beginPath(); g.arc(x + r * Math.cos(a), y + r * Math.sin(a), 5, 0, TAU); g.fillStyle = '#fff'; g.fill(); }
+    function gear(g, x, y, Z, a, col) {
+      const R = m * Z / 2;
+      g.beginPath();
+      if (mag) {
+        disc(g, x, y, R - 3);
+        g.strokeStyle = col; g.lineWidth = 6; g.shadowColor = '#7fd4ff'; g.shadowBlur = 16;
+        g.setLineDash([R * TAU / Z / 2, R * TAU / Z / 2]); g.lineDashOffset = -a * R; g.stroke();
+        g.setLineDash([]); g.shadowBlur = 0;
+      } else {
+        path(g, x, y, Z, a, R - m * 1.2, R + m);
+        g.fillStyle = col; g.fill();
+      }
+      mark(g, x, y, a, R * 0.7);
+    }
+
+    return {
+      get mag() { return mag; },
+      set mag(v) { mag = v; $('gMag').setAttribute('aria-pressed', v); $('hyMag').setAttribute('aria-pressed', v); },
+      get carrierRPM() { return lastCarrierRPM; },
+      setSunTeeth(z) {
+        Zs = z;
+        document.querySelectorAll('#gTeethRow button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.z === Zs));
+      },
+      update(dt) {
+        const r = +$('gR').value, s = +$('gS').value;
+        lastCarrierRPM = (Zs * s + Zr * r) / (Zs + Zr);
+        if (!App.pausedAll) {
+          const k = TAU / 60;
+          ts += s * k * dt; tr += r * k * dt; tc += lastCarrierRPM * k * dt;
+        }
+        $('gROut').textContent = r.toFixed(1);
+        $('gSOut').textContent = s.toFixed(1);
+        $('gInfo').textContent = Math.abs(lastCarrierRPM) < 0.05 ? 'World stopped (0.00 rpm)' : `World: ${lastCarrierRPM.toFixed(2)} rpm`;
+      },
+      render(g, alpha = 1, hollow = false) {
+        if (alpha <= 0.005) return;
+        const size = Math.min(W, H) * 0.9;
+        const scale = size / 500;
+        const R = m * Zr / 2, Zp = (Zr - Zs) / 2, d = m * (Zs + Zp) / 2;
+
+        g.save();
+        g.globalAlpha = alpha;
+        g.translate(W / 2, H / 2);
+        g.scale(scale, scale);
+
+        // Ring gear
+        g.beginPath(); disc(g, 0, 0, R + 22);
+        if (mag) {
+          g.strokeStyle = '#b9975a'; g.lineWidth = 6; g.shadowColor = '#7fd4ff'; g.shadowBlur = 16;
+          g.beginPath(); disc(g, 0, 0, R + 3); g.setLineDash([m * Math.PI / 2, m * Math.PI / 2]); g.lineDashOffset = -tr * R; g.stroke();
+          g.setLineDash([]); g.shadowBlur = 0;
+        } else {
+          path(g, 0, 0, Zr, tr, R + m * 1.2, R - m);
+          g.fillStyle = '#b9975a'; g.fill('evenodd');
+        }
+        mark(g, 0, 0, tr, R + 13);
+
+        // Sun gear
+        gear(g, 0, 0, Zs, ts, '#a85c3c');
+
+        // 3 Planet gears + carrier arms
+        const P = [0, 1, 2].map(k => { const f = tc + k * TAU / 3; return [d * Math.cos(f), d * Math.sin(f), f]; });
+        P.forEach(([x, y, f]) => gear(g, x, y, Zp, f + Math.PI + (f - ts) * Zs / Zp - Math.PI / Zp, '#5b7088'));
+
+        g.strokeStyle = '#cfd8e6'; g.lineWidth = 4;
+        P.forEach(([x, y]) => {
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(x, y); g.stroke();
+          g.beginPath(); g.arc(x, y, 6, 0, TAU); g.fillStyle = '#cfd8e6'; g.fill();
+        });
+
+        // Central globe (translucent in hybrid mode so cosmos/solar shines through)
+        if (!hollow) {
+          g.save();
+          g.shadowColor = '#7fd4ff'; g.shadowBlur = 32;
+          g.beginPath(); disc(g, 0, 0, 48); g.fillStyle = '#14558f'; g.fill();
+          g.restore();
+          g.save();
+          g.beginPath(); disc(g, 0, 0, 48); g.clip(); g.rotate(tc); g.fillStyle = '#4f9d69';
+          [[-18,-14,19,12],[20,8,14,22],[-12,27,12,8],[25,-30,13,9]].forEach(e => { g.beginPath(); g.ellipse(...e, 0.5, 0, TAU); g.fill(); });
+          g.restore();
+        } else {
+          g.strokeStyle = 'rgba(127,212,255,0.65)'; g.lineWidth = 2;
+          g.beginPath(); disc(g, 0, 0, 48); g.stroke();
+        }
+        g.restore();
+      }
+    };
+  })();
+
+  // =========================================================
+  // UI WIRING & MODE SWITCHING
+  // =========================================================
+  function setMode(mode) {
+    App.mode = mode;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    document.querySelectorAll('.panel-section').forEach(p => p.classList.toggle('active', p.id === 'panel-' + mode));
+    if (mode === 'cosmos') $('hudHint').textContent = 'Click/tap canvas to inspect physics · Wheel to zoom';
+    else if (mode === 'penrose') $('hudHint').textContent = 'Drag to pan · Wheel to zoom · Keys: Space, [ ], G, D, R';
+    else if (mode === 'gears') $('hudHint').textContent = 'Adjust ring & sun gear rpm sliders in the right panel';
+    else $('hudHint').textContent = 'Hybrid mode: Cosmos + Penrose + World Gears coupled together';
+    PenroseSim.dirty = true;
+  }
+  document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  // Hybrid controls
+  $('hyPenAlpha').oninput = e => { App.hyPenAlpha = e.target.value / 100; $('hyPenOut').textContent = e.target.value + '%'; };
+  $('hyCosAlpha').oninput = e => { App.hyCosAlpha = e.target.value / 100; $('hyCosOut').textContent = e.target.value + '%'; };
+  $('hyGearAlpha').oninput = e => { App.hyGearAlpha = e.target.value / 100; $('hyGearOut').textContent = e.target.value + '%'; };
+  $('hyCouple').onclick = e => { App.coupleGears = !App.coupleGears; e.target.setAttribute('aria-pressed', App.coupleGears); e.target.textContent = 'Gear ω Coupling: ' + (App.coupleGears ? 'ON' : 'OFF'); };
+  $('hyPause').onclick = e => { App.pausedAll = !App.pausedAll; e.target.textContent = App.pausedAll ? 'Resume All' : 'Pause All'; };
+  $('hyZoomSun').onclick = () => CosmosSim.glideTo(0.001, true);
+  $('hyZoomGal').onclick = () => CosmosSim.glideTo(60.0, false, 0, 0);
+  $('hyMag').onclick = () => { GearsSim.mag = !GearsSim.mag; };
+  $('hyGrid').onclick = e => { PenroseSim.state.grid = !PenroseSim.state.grid; e.target.setAttribute('aria-pressed', PenroseSim.state.grid); $('pGrid').setAttribute('aria-pressed', PenroseSim.state.grid); $('pGrid').textContent = 'Pentagrid: ' + (PenroseSim.state.grid ? 'ON' : 'OFF'); };
+
+  // Cosmos controls
+  $('cPlay').onclick = () => CosmosSim.togglePlay();
+  $('cRev').onclick = () => CosmosSim.reverse();
+  $('cDM').onclick = () => CosmosSim.toggleDM();
+  $('cLow').onclick = () => CosmosSim.toggleLow();
+  $('cToSun').onclick = () => CosmosSim.glideTo(0.001, true);
+  $('cToGal').onclick = () => CosmosSim.glideTo(60.0, false, 0, 0);
+  $('cTour').onclick = () => CosmosSim.startTour();
+  $('cReset4D').onclick = () => CosmosSim.reset4D();
+  $('cZoom').oninput = e => { CosmosSim.viewW = CosmosSim.sliderToViewW(+e.target.value); CosmosSim.invalidate(); };
+  ['cAmp', 'cGScale', 'cSpd', 'cWSlice', 'cRotXW', 'cRotYW', 'cRotZW'].forEach(id => {
+    const el = $(id); if (el) el.oninput = () => CosmosSim.invalidate();
+  });
+
+  // Penrose controls
+  $('pPause').onclick = e => { PenroseSim.state.paused = !PenroseSim.state.paused; e.target.textContent = PenroseSim.state.paused ? 'Resume Drift' : 'Pause Drift'; };
+  $('pDrift').onclick = e => { PenroseSim.state.drift = !PenroseSim.state.drift; e.target.classList.toggle('active', PenroseSim.state.drift); e.target.textContent = 'Drift: ' + (PenroseSim.state.drift ? 'ON' : 'OFF'); };
+  $('pGrid').onclick = e => { PenroseSim.state.grid = !PenroseSim.state.grid; e.target.setAttribute('aria-pressed', PenroseSim.state.grid); e.target.textContent = 'Pentagrid: ' + (PenroseSim.state.grid ? 'ON' : 'OFF'); $('hyGrid').setAttribute('aria-pressed', PenroseSim.state.grid); };
+  $('pReset').onclick = () => PenroseSim.reset();
+  $('pPhi').oninput = e => { PenroseSim.state.phi = +e.target.value; $('pPhiOut').textContent = (+e.target.value).toFixed(2); PenroseSim.dirty = true; };
+  $('pPsi').oninput = e => { PenroseSim.state.psi = +e.target.value; $('pPsiOut').textContent = (+e.target.value).toFixed(2); PenroseSim.dirty = true; };
+  $('pScale').oninput = e => { PenroseSim.state.scale = +e.target.value; $('pScaleOut').textContent = e.target.value; PenroseSim.dirty = true; };
+
+  // Gears controls
+  $('gEq').onclick = () => { const v = Math.abs(+$('gR').value) || 12; $('gR').value = v; $('gS').value = -v; };
+  $('gStop').onclick = () => { const r = $('gR'); r.step = 'any'; const z = +document.querySelector('#gTeethRow button[aria-pressed="true"]').dataset.z; let s = Math.max(-30, Math.min(30, +$('gS').value || -12)); $('gS').value = s; r.value = -s * z / 72; };
+  $('gR').oninput = () => { $('gR').step = 0.5; };
+  document.querySelectorAll('#gTeethRow button').forEach(b => b.addEventListener('click', () => GearsSim.setSunTeeth(+b.dataset.z)));
+  $('gMag').onclick = () => { GearsSim.mag = !GearsSim.mag; };
+
+  // Canvas pointer & wheel interactions (scoped by active mode)
+  let drag = null;
+  cv.addEventListener('pointerdown', e => {
+    drag = { x: e.clientX, y: e.clientY, moved: false };
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    if (App.mode === 'penrose' && drag.moved) {
+      PenroseSim.state.ox -= dx / PenroseSim.state.scale;
+      PenroseSim.state.oy -= dy / PenroseSim.state.scale;
+      PenroseSim.dirty = true;
+    }
+    drag.x = e.clientX; drag.y = e.clientY;
+  });
+  cv.addEventListener('pointerup', e => {
+    if (drag && !drag.moved && (App.mode === 'cosmos' || App.mode === 'hybrid')) {
+      CosmosSim.inspectAt(e.clientX, e.clientY);
+    }
+    drag = null;
+  });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (App.mode === 'penrose') {
+      const f = Math.exp(-e.deltaY * 0.0015);
+      PenroseSim.state.scale = Math.max(12, Math.min(160, PenroseSim.state.scale * f));
+      $('pScale').value = Math.round(PenroseSim.state.scale);
+      $('pScaleOut').textContent = Math.round(PenroseSim.state.scale);
+      PenroseSim.dirty = true;
+    } else if (App.mode === 'cosmos' || App.mode === 'hybrid') {
+      CosmosSim.viewW = Math.max(0.0000667, Math.min(60, CosmosSim.viewW * (e.deltaY < 0 ? 0.86 : 1.16)));
+      CosmosSim.invalidate();
+    }
+  }, { passive: false });
+
+  // Keyboard shortcuts (only active in Penrose mode so sliders/buttons are never hijacked)
+  window.addEventListener('keydown', e => {
+    if (App.mode !== 'penrose' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (k === ' ') { $('pPause').click(); e.preventDefault(); }
+    else if (k === '[') { PenroseSim.state.phi -= 0.02; $('pPhi').value = PenroseSim.state.phi; $('pPhiOut').textContent = PenroseSim.state.phi.toFixed(2); PenroseSim.dirty = true; }
+    else if (k === ']') { PenroseSim.state.phi += 0.02; $('pPhi').value = PenroseSim.state.phi; $('pPhiOut').textContent = PenroseSim.state.phi.toFixed(2); PenroseSim.dirty = true; }
+    else if (k === 'g' || k === 'G') $('pGrid').click();
+    else if (k === 'd' || k === 'D') $('pDrift').click();
+    else if (k === 'r' || k === 'R') $('pReset').click();
+  });
+
+  // Main animation loop
+  let lastT = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.08, (now - lastT) / 1000);
+    lastT = now;
+
+    GearsSim.update(dt);
+    const omegaMult = (App.mode === 'hybrid' && App.coupleGears)
+      ? Math.max(0.15, 1 + Math.abs(GearsSim.carrierRPM) / 8)
+      : 1;
+    PenroseSim.update(dt, omegaMult);
+    CosmosSim.update(dt, omegaMult);
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = '#05060a';
+    ctx.fillRect(0, 0, W, H);
+
+    if (App.mode === 'hybrid') {
+      CosmosSim.render(ctx, App.hyCosAlpha);
+      PenroseSim.render(ctx, App.hyPenAlpha);
+      GearsSim.render(ctx, App.hyGearAlpha, true);
+      $('hyReadout').textContent = `Carrier ω = ${GearsSim.carrierRPM.toFixed(2)} rpm\nCoupling mult = ×${omegaMult.toFixed(2)}\nPenrose tiles = ${PenroseSim.tileCount}`;
+      $('hudBadge').textContent = `HYBRID · ω=${GearsSim.carrierRPM.toFixed(1)} rpm · Cosmos=${$('cZoomOut').textContent}`;
+    } else if (App.mode === 'cosmos') {
+      CosmosSim.render(ctx, 1);
+      $('hudBadge').textContent = `4D COSMOS · ${$('cZoomOut').textContent} · t=${CosmosSim.tMyr.toFixed(1)} Myr`;
+    } else if (App.mode === 'penrose') {
+      PenroseSim.render(ctx, 1);
+      $('pInfo').textContent = `Tiles: ${PenroseSim.tileCount}\nPhase: φ=${PenroseSim.state.phi.toFixed(2)} / ψ=${PenroseSim.state.psi.toFixed(2)}`;
+      $('hudBadge').textContent = `PENROSE · ${PenroseSim.tileCount} tiles · scale=${Math.round(PenroseSim.state.scale)}`;
+    } else if (App.mode === 'gears') {
+      GearsSim.render(ctx, 1, false);
+      $('hudBadge').textContent = `WORLD GEARS · ω=${GearsSim.carrierRPM.toFixed(2)} rpm`;
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  resize();
+  setMode('hybrid');
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

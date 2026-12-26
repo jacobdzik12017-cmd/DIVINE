@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World Gears — styl kwiatu</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#020408;color:#d8dee8;font:15px system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:12px}
+h1{font-size:17px;letter-spacing:.18em;text-align:center;margin:4px 0;color:#e9d8a6}
+canvas{width:100%;aspect-ratio:1;display:block;touch-action:none;border-radius:12px;background:#000}
+label{display:flex;justify-content:space-between;margin-top:10px}
+input[type=range]{width:100%;accent-color:#2ee6c8}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{flex:1;padding:10px 6px;border-radius:8px;border:1px solid #234;background:#0a1420;color:inherit;font:inherit}
+button[aria-pressed=true]{border-color:#2ee6c8;color:#2ee6c8}
+#out{text-align:center;font-size:17px;color:#2ee6c8;margin:8px 0}
+small{color:#8b97a8;display:block;margin-top:12px;line-height:1.45}
+#op{text-align:center;font-size:10px;letter-spacing:.05em;color:#ffd166;margin-top:10px}
+</style></head><body><main>
+<h1>WORLD GEARS · KWIAT</h1>
+<canvas id="c" aria-label="Przekładnia planetarna w stylu kwiatu: koła-kwiaty, glob, jony, heksagony, wyładowania"></canvas>
+<div id="out" aria-live="polite"></div>
+<label>Góra → pierścień-kwiat <b id="vr"></b></label><input id="r" type="range" min="-30" max="30" step="0.5" value="12">
+<label>Dół → słońce-kwiat <b id="vs"></b></label><input id="s" type="range" min="-30" max="30" step="0.5" value="-12">
+<div class="row"><button id="eq">Równe i przeciwne</button><button id="stop">Świat stoi</button></div>
+<div class="row" id="z"><button data-z="24">Słońce 24</button><button data-z="36">Słońce 36</button><button data-z="48">Słońce 48</button></div>
+<small>Oba koła są kwiatami: płatki to okręgi na obwodzie, ich liczba idzie za zębami. Jony krążą z koszykiem planet, heksagony obracają się ze światem, a wyładowania skaczą między planetami. Dotknij płótna: zwarcie. ω świata = (Zs·ωs + Zr·ωr)/(Zs+Zr), Zr=72.</small>
+<div id="op">08. OPERATOR: SLOW_DOWN · NOGI TWARDO NA ZIEMI · TO TYLKO SCI-FI</div>
+</main><script>
+const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d'),TAU=Math.PI*2,Zr=72,m=6;
+let Zs=36,ts=0,tr=0,tc=0,t=0,flash=0,last=null;
+const ions=Array.from({length:42},(_,i)=>({a:i/42*TAU,r:150+((i*37)%70),sp:.6+((i*13)%10)/14,hue:i%2?175:285}));
+function flower(cx,cy,R,petals,ph,hue,alpha){
+ g.save();g.globalCompositeOperation='lighter';
+ const gr=g.createRadialGradient(cx,cy,0,cx,cy,R);
+ gr.addColorStop(0,'hsla('+hue+',90%,65%,'+alpha*.5+')');gr.addColorStop(1,'hsla('+hue+',90%,50%,0)');
+ g.fillStyle=gr;g.beginPath();g.arc(cx,cy,R,0,TAU);g.fill();
+ g.lineWidth=2;g.strokeStyle='hsla('+hue+',95%,68%,'+alpha+')';
+ for(let i=0;i<petals;i++){const a=ph+i*TAU/petals;
+  g.beginPath();g.arc(cx+Math.cos(a)*R*.72,cy+Math.sin(a)*R*.72,R*.34,0,TAU);g.stroke()}
+ g.beginPath();g.arc(cx,cy,R*.72,0,TAU);g.strokeStyle='hsla('+hue+',95%,75%,'+alpha*.7+')';g.stroke();
+ g.restore()}
+function hex(cx,cy,R,a,hue,alpha){
+ g.save();g.globalCompositeOperation='lighter';g.lineWidth=1.4;
+ g.strokeStyle='hsla('+hue+',90%,65%,'+alpha+')';g.beginPath();
+ for(let i=0;i<6;i++){const q=a+i*TAU/6,x=cx+Math.cos(q)*R,y=cy+Math.sin(q)*R;i?g.lineTo(x,y):g.moveTo(x,y)}
+ g.closePath();g.stroke();g.restore()}
+function bolt(x0,y0,x1,y1,hue,alpha){
+ g.save();g.globalCompositeOperation='lighter';g.lineWidth=1.8;
+ g.strokeStyle='hsla('+hue+',100%,82%,'+alpha+')';g.beginPath();g.moveTo(x0,y0);
+ const n=7;for(let i=1;i<n;i++){const f=i/n;
+  g.lineTo(x0+(x1-x0)*f+(Math.random()-.5)*26,y0+(y1-y0)*f+(Math.random()-.5)*26)}
+ g.lineTo(x1,y1);g.stroke();g.restore()}
+function draw(carrier,dt){
+ const W=cv.width;g.setTransform(1,0,0,1,0,0);g.fillStyle='rgba(0,0,0,.32)';g.fillRect(0,0,W,W);
+ g.setTransform(W/500,0,0,W/500,W/2,W/2);
+ const Zp=(Zr-Zs)/2,d=m*(Zs+Zp)/2,pulse=.75+.25*Math.sin(t*1.6);
+ /* heksagony: siatka obracana ze światem (koszykiem) */
+ for(let ring=1;ring<=3;ring++)for(let i=0;i<6*ring;i++){
+  const a=tc*.35+i*TAU/(6*ring);
+  hex(Math.cos(a)*ring*72,Math.sin(a)*ring*72,34,tc*.35+Math.PI/6,ring%2?175:285,.10)}
+ /* pierścień-kwiat i słońce-kwiat */
+ flower(0,0,218,18,tr,285,.55*pulse);
+ flower(0,0,112,Zs/2,ts,175,.8*pulse);
+ const P=[0,1,2].map(k=>{const f=tc+k*TAU/3;return[d*Math.cos(f),d*Math.sin(f),f]});
+ P.forEach(([x,y,f],i)=>flower(x,y,Zp*m*.62,Math.max(6,Zp/2),
+   f+Math.PI+(f-ts)*Zs/Zp,[175,285,45][i],.9));
+ /* ramiona koszyka */
+ g.strokeStyle='rgba(207,216,230,.75)';g.lineWidth=4;
+ P.forEach(([x,y])=>{g.beginPath();g.moveTo(0,0);g.lineTo(x,y);g.stroke()});
+ /* jony: krążą z prędkością świata, promień oddycha */
+ ions.forEach(o=>{o.a+=dt*(carrier*TAU/60*3+o.sp*.25);
+  const rr=o.r+Math.sin(t*2+o.a*3)*7,x=Math.cos(o.a)*rr,y=Math.sin(o.a)*rr;
+  g.save();g.globalCompositeOperation='lighter';
+  g.fillStyle='hsla('+o.hue+',100%,78%,.9)';g.beginPath();g.arc(x,y,2.6,0,TAU);g.fill();
+  g.fillStyle='hsla('+o.hue+',100%,65%,.22)';g.beginPath();g.arc(x,y,7,0,TAU);g.fill();g.restore()});
+ /* glob pośrodku, na koszyku */
+ g.save();g.shadowColor='#7fd4ff';g.shadowBlur=32;g.beginPath();g.arc(0,0,48,0,TAU);
+ g.fillStyle='#14558f';g.fill();g.restore();
+ g.save();g.beginPath();g.arc(0,0,48,0,TAU);g.clip();g.rotate(tc);g.fillStyle='#4f9d69';
+ [[-18,-14,19,12],[20,8,14,22],[-12,27,12,8],[25,-30,13,9]].forEach(e=>{
+  g.beginPath();g.ellipse(e[0],e[1],e[2],e[3],.5,0,TAU);g.fill()});g.restore();
+ /* wyładowania: między planetami, mocniej przy zwarciu / stojącym świecie */
+ const still=Math.abs(carrier)<.05,pow=flash+(still?.55:0)+.12;
+ if(Math.random()<pow)for(let i=0;i<3;i++)
+  bolt(P[i][0],P[i][1],P[(i+1)%3][0],P[(i+1)%3][1],[175,285,45][i],Math.min(1,pow));
+ if(flash>.25)bolt(0,0,P[Math.floor(Math.random()*3)][0],P[Math.floor(Math.random()*3)][1],45,flash);
+ const fl=.3+.4*Math.abs(Math.sin(t*2.6))+flash+(still?.7:0),R2=54*(.7+.4*Math.min(fl,1.6));
+ const g2=g.createRadialGradient(0,0,0,0,0,R2);
+ g2.addColorStop(0,'rgba(255,255,255,'+Math.min(1,.65*fl)+')');
+ g2.addColorStop(.4,'rgba(120,255,230,'+Math.min(1,.4*fl)+')');g2.addColorStop(1,'rgba(120,255,230,0)');
+ g.globalCompositeOperation='lighter';g.fillStyle=g2;g.beginPath();g.arc(0,0,R2,0,TAU);g.fill();
+ g.globalCompositeOperation='source-over';flash*=.93;
+}
+function frame(now){const dt=last===null?0:Math.min((now-last)/1000,.05);last=now;t+=dt;
+ const r=+$('r').value,s=+$('s').value,c=(Zs*s+Zr*r)/(Zs+Zr),k=TAU/60;
+ ts+=s*k*dt;tr+=r*k*dt;tc+=c*k*dt;
+ $('vr').textContent=r.toFixed(1);$('vs').textContent=s.toFixed(1);
+ $('out').textContent=Math.abs(c)<.05?'Świat stoi. Zwarcie.':'Świat: '+c.toFixed(2)+' obr/min';
+ draw(c,dt);requestAnimationFrame(frame)}
+function size(){const d=Math.min(devicePixelRatio||1,2);cv.width=cv.height=Math.round(cv.clientWidth*d)}
+addEventListener('resize',size);size();
+cv.addEventListener('pointerdown',()=>{flash=1.6});
+$('eq').onclick=()=>{const v=Math.abs(+$('r').value)||12;$('r').value=v;$('s').value=-v};
+$('stop').onclick=()=>{const r=$('r');r.step='any';let s=+$('s').value||-12;
+ s=Math.max(-30,Math.min(30,s));$('s').value=s;r.value=-s*Zs/Zr;flash=1.2};
+$('r').oninput=()=>{$('r').step=.5};
+const zb=[...document.querySelectorAll('#z button')],
+ press=()=>zb.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.z===Zs));
+zb.forEach(b=>b.onclick=()=>{Zs=+b.dataset.z;press();flash=1});press();
+requestAnimationFrame(frame);
+</script></body></html>
